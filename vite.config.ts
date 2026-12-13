@@ -18,16 +18,6 @@ export default defineConfig(({ mode }) => ({
   build: {
     target: "es2020",
     cssCodeSplit: true,
-    chunkSizeWarningLimit: 700,
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          "vendor-react": ["react", "react-dom", "react-router-dom"],
-          "vendor-supabase": ["@supabase/supabase-js"],
-          "vendor-recharts": ["recharts"],
-          "vendor-confetti": ["canvas-confetti"],
-        },
-      },
-    },
+    chunkSizeWarningLimit: 1200,
   },
 }));
