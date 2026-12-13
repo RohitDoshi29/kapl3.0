@@ -1,20 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useAuth, KaplExperienceLevel } from '@/contexts/AuthContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import {
   Trophy,
   LogIn,
@@ -22,17 +14,9 @@ import {
   Eye,
   EyeOff,
   Sparkles,
-  UserCheck,
-  User,
-  Phone,
-  Award,
-  Crown,
-  Star,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { cn } from '@/lib/utils';
-import { PlayerRole } from '@/lib/cricketTypes';
 
 const emailSchema = z.string().trim().email({ message: 'Please enter a valid email address' });
 const passwordSchema = z.string().min(8, { message: 'Password must be at least 8 characters' });
@@ -40,19 +24,11 @@ const passwordSchema = z.string().min(8, { message: 'Password must be at least 8
 export default function Auth() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { signInWithPassword, signUp, signInWithGoogle, isAuthenticated } = useAuth();
+  const { signInWithPassword, isAuthenticated } = useAuth();
 
   const searchParams = new URLSearchParams(location.search);
   const prefillEmail = (location.state as any)?.prefillEmail || searchParams.get('email') || '';
   const initialMessage = (location.state as any)?.message;
-  const queryTab = searchParams.get('tab');
-  const queryMode = searchParams.get('mode');
-  const initialTab =
-    (location.state as any)?.tab === 'signup' || queryTab === 'signup' || queryMode === 'register'
-      ? 'signup'
-      : 'signin';
-
-  const [activeTab, setActiveTab] = useState<'signin' | 'signup'>(initialTab);
 
   // Sign In states
   const [email, setEmail] = useState(prefillEmail);
@@ -60,49 +36,9 @@ export default function Auth() {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 
-  // Create Account states
-  const [signupFullName, setSignupFullName] = useState('');
-  const [signupEmail, setSignupEmail] = useState(prefillEmail);
-  const [signupPhone, setSignupPhone] = useState('');
-  const [signupPassword, setSignupPassword] = useState('');
-  const [signupConfirmPassword, setSignupConfirmPassword] = useState('');
-  const [showSignupPassword, setShowSignupPassword] = useState(false);
-  const initialRole = searchParams.get('role');
-  const [accountType, setAccountType] = useState<'player' | 'spectator'>(
-    initialRole === 'spectator' ? 'spectator' : 'player'
-  );
-  const [playingRole, setPlayingRole] = useState<PlayerRole>('all_rounder');
-  const [gender, setGender] = useState<'male' | 'female'>('male');
-  const [battingStyle, setBattingStyle] = useState('Right-hand bat');
-  const [bowlingStyle, setBowlingStyle] = useState('Right-arm medium');
-  const [jerseyNumber, setJerseyNumber] = useState('');
-  const [tournamentId, setTournamentId] = useState('kapl-3-mens');
-  const [bio, setBio] = useState('');
-  const [experience, setExperience] = useState<KaplExperienceLevel>('new');
-  const [previousTeam, setPreviousTeam] = useState('');
-  const [pastAchievements, setPastAchievements] = useState('');
-  const [signupErrors, setSignupErrors] = useState<Record<string, string>>({});
-
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const from = (location.state as any)?.from?.pathname || '/profile';
-
-  // Synchronize activeTab and role if URL search params change
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const tabParam = params.get('tab');
-    const modeParam = params.get('mode');
-    if (tabParam === 'signup' || modeParam === 'register') {
-      setActiveTab('signup');
-    } else if (tabParam === 'signin') {
-      setActiveTab('signin');
-    }
-
-    const roleParam = params.get('role');
-    if (roleParam === 'spectator' || roleParam === 'player') {
-      setAccountType(roleParam);
-    }
-  }, [location.search]);
 
   useEffect(() => {
     if (initialMessage) {
@@ -159,79 +95,13 @@ export default function Auth() {
     }
   };
 
-  const validateSignUp = () => {
-    const errs: Record<string, string> = {};
-
-    if (!signupFullName.trim() || signupFullName.trim().length < 2) {
-      errs.fullName = 'Please enter your full name (at least 2 characters)';
-    }
-
-    const emailRes = emailSchema.safeParse(signupEmail);
-    if (!emailRes.success) {
-      errs.email = emailRes.error.errors[0].message;
-    }
-
-    const passRes = passwordSchema.safeParse(signupPassword);
-    if (!passRes.success) {
-      errs.password = passRes.error.errors[0].message;
-    }
-
-    if (signupPassword !== signupConfirmPassword) {
-      errs.confirmPassword = 'Passwords do not match';
-    }
-
-    setSignupErrors(errs);
-    return Object.keys(errs).length === 0;
-  };
-
-  const handleSignUp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validateSignUp()) return;
-    setIsSubmitting(true);
-
-    try {
-      const { error } = await signUp(signupEmail, signupPassword, {
-        name: signupFullName.trim(),
-        mobileNumber: signupPhone.trim() || undefined,
-        accountType,
-        role: playingRole,
-        battingStyle,
-        bowlingStyle,
-        jerseyNumber: jerseyNumber.trim() ? Number(jerseyNumber) : null,
-        tournamentId,
-        gender,
-        experience,
-        previousTeam: experience !== 'new' ? previousTeam.trim() : undefined,
-        pastAchievements: experience !== 'new' ? pastAchievements.trim() : undefined,
-        bio: bio.trim() || undefined,
-      });
-
-      if (error) {
-        if (error.message.includes('already registered')) {
-          toast.error('This email is already registered. Please sign in instead.');
-          setActiveTab('signin');
-          setEmail(signupEmail);
-        } else {
-          toast.error(error.message);
-        }
-      } else {
-        toast.success('Account created and activated immediately! Welcome to your Profile page.');
-        navigate('/profile', { replace: true });
-      }
-    } catch (err: any) {
-      toast.error('An unexpected error occurred while creating your account.');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4 py-8 relative overflow-hidden">
       {/* Decorative Stadium Glows */}
       <div className="absolute top-1/4 -left-20 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-1/4 -right-20 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
-      <div className={cn("w-full relative z-10 space-y-4", activeTab === 'signup' ? 'max-w-2xl' : 'max-w-md')}>
+      <div className="w-full relative z-10 space-y-4 max-w-md">
 
         <Card
           className="w-full shadow-2xl border border-white/[0.1] backdrop-blur-2xl bg-card/90 relative z-10 rounded-3xl transition-all duration-300"
@@ -246,26 +116,16 @@ export default function Auth() {
               KAPL SEASON 3.0
             </Badge>
             <CardTitle className="text-2xl md:text-3xl font-black tracking-tight font-display text-foreground">
-              {activeTab === 'signin' ? (
-                <>
-                  Tournament <span className="text-gradient-gold">Sign In</span>
-                </>
-              ) : (
-                <>
-                  Create Your <span className="text-gradient-gold">Account</span>
-                </>
-              )}
+              Tournament <span className="text-gradient-gold">Sign In</span>
             </CardTitle>
             <CardDescription className="text-xs md:text-sm mt-1 text-muted-foreground">
-              {activeTab === 'signin'
-                ? 'Sign in to access your player profile, team management, or admin controls'
-                : 'Register with complete player details — customize anytime in your Profile page'}
+              Sign in to access your player profile, team management, or admin controls
             </CardDescription>
           </div>
         </CardHeader>
 
         <CardContent className="space-y-4">
-          <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as 'signin' | 'signup')} className="w-full">
+          <Tabs value="signin" className="w-full">
             <TabsList className="grid w-full grid-cols-1 mb-4 bg-white/[0.04] border border-white/10 p-1 rounded-2xl">
               <TabsTrigger
                 value="signin"

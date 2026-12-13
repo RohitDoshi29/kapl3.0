@@ -52,7 +52,6 @@ import {
   Star,
   Check,
   LogIn,
-  UserPlus,
   Eye,
   EyeOff,
 } from 'lucide-react';
@@ -360,23 +359,14 @@ export default function Profile() {
               </div>
               <CardTitle className="text-2xl font-black">Tournament Profile & Settings</CardTitle>
               <CardDescription>
-                Sign in or create an account with your complete player details to manage playing styles, team assignments, and match preferences.
+                Sign in to manage your playing styles, team assignments, and match preferences.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               <Button asChild className="w-full h-11 text-sm font-bold gap-2">
                 <Link to="/auth" state={{ tab: 'signin' }}>
                   <LogIn className="w-4 h-4" />
-                  Sign In to Existing Account
-                </Link>
-              </Button>
-              <Button
-                asChild
-                className="w-full h-11 text-sm font-black gap-2 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-black hover:opacity-95 shadow-md shadow-amber-500/20"
-              >
-                <Link to="/auth" state={{ tab: 'signup' }}>
-                  <UserPlus className="w-4 h-4" />
-                  Create New Account with All Details
+                  Sign In
                 </Link>
               </Button>
               <Button asChild variant="outline" className="w-full h-11 text-sm font-semibold">
