@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { cloudflare } from '@/integrations/cloudflare/client';
 import { useCricketStore } from '@/hooks/useCricketStore';
 import { PlayerRecord, PlayerRole, Team, Match, MatchType, MATCH_TYPE_LABELS, Innings } from '@/lib/cricketTypes';
 import { saveToPlayerVault } from '@/lib/exportRegistrations';
@@ -91,7 +91,7 @@ export function usePlayerStats(playerId: string | undefined, tournamentIdFilter?
     let isMounted = true;
     const fetchPlayer = async () => {
       try {
-        const { data, error } = await supabase
+        const { data, error } = await cloudflare
           .from('players')
           .select('id, name, photo_url, role, batting_style, bowling_style, tournament_id, team_id, jersey_number, base_price, sold_price, auction_status, created_at, updated_at')
           .eq('id', playerId)
@@ -631,7 +631,7 @@ export function usePlayersDirectory(tournamentIdFilter?: string) {
 
     async function loadDbPlayers() {
       try {
-        const { data: dbData, error } = await supabase
+        const { data: dbData, error } = await cloudflare
           .from('players')
           .select('id, name, photo_url, role, batting_style, bowling_style, tournament_id, team_id, jersey_number, base_price, sold_price, auction_status')
           .order('name');
@@ -716,7 +716,7 @@ export function usePlayersDirectory(tournamentIdFilter?: string) {
             saveToPlayerVault(rec);
             return rec;
           });
-        } else if (isCleared && regPlayers.length === 0) {
+        } else if (regPlayers.length === 0) {
           if (isMounted) setRawPlayers([]);
           return;
         }
@@ -752,7 +752,7 @@ export function usePlayersDirectory(tournamentIdFilter?: string) {
     loadDbPlayers();
 
     // Realtime broadcast sync for player directory updates
-    const channel = supabase
+    const channel = cloudflare
       .channel(`player-dir-sync-${tid}`)
       .on('broadcast', { event: 'player_sync' }, (msg) => {
         const payload = msg?.payload;
@@ -924,7 +924,7 @@ export function usePlayersDirectory(tournamentIdFilter?: string) {
       window.removeEventListener('storage', handleStorageChange);
       crossTabChannel?.close();
       try {
-        supabase.removeChannel(channel);
+        cloudflare.removeChannel(channel);
       } catch {}
     };
   }, [tournamentIdFilter]);
@@ -1159,15 +1159,15 @@ export function usePlayersDirectory(tournamentIdFilter?: string) {
       } catch {}
     }
 
-    // 5. Broadcast to Supabase channels
+    // 5. Broadcast to Cloudflare LiveSyncHub channels
     try {
-      const dirCh = supabase.channel(`player-dir-sync-${tid}`);
+      const dirCh = cloudflare.channel(`player-dir-sync-${tid}`);
       await dirCh.send({
         type: 'broadcast',
         event: 'player_sync',
         payload: { event: 'player_removed', playerId, tournamentId: tid },
       });
-      const globalCh = supabase.channel('kapl-live-match-sync');
+      const globalCh = cloudflare.channel('kapl-live-match-sync');
       await globalCh.send({
         type: 'broadcast',
         event: 'player_removed',
@@ -1175,10 +1175,10 @@ export function usePlayersDirectory(tournamentIdFilter?: string) {
       });
     } catch {}
 
-    // 6. Delete from Supabase remote database
+    // 6. Delete from Cloudflare D1 database
     try {
-      await supabase.rpc('delete_player_by_id', { p_id: playerId });
-      await supabase.from('players').delete().eq('id', playerId);
+      await cloudflare.rpc('delete_player_by_id', { p_id: playerId });
+      await cloudflare.from('players').delete().eq('id', playerId);
     } catch (e) {
       console.warn('DB player delete notice:', e);
     }

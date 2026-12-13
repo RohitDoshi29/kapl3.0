@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { cloudflare } from '@/integrations/cloudflare/client';
 import { Match, MatchState, Innings, Ball, Player } from '@/lib/cricketTypes';
-import type { Json } from '@/integrations/supabase/types';
+import type { Json } from '@/integrations/cloudflare/types';
 
 // Helper to create a new innings
 const createInnings = (battingTeamId: string, bowlingTeamId: string): Innings => ({
@@ -28,7 +28,7 @@ export function useSecondaryScorer() {
   useEffect(() => {
     const loadData = async () => {
       try {
-        const { data: stateData, error: stateError } = await supabase
+        const { data: stateData, error: stateError } = await cloudflare
           .from('secondary_match_state')
           .select('*')
           .eq('id', 'current')
@@ -54,7 +54,7 @@ export function useSecondaryScorer() {
 
   // Subscribe to realtime updates for secondary match state
   useEffect(() => {
-    const channel = supabase
+    const channel = cloudflare
       .channel('secondary-scorer-updates')
       .on(
         'postgres_changes',
@@ -72,13 +72,13 @@ export function useSecondaryScorer() {
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      cloudflare.removeChannel(channel);
     };
   }, []);
 
   const saveMatchState = useCallback(async (newState: MatchState) => {
     // Try to upsert the match state
-    const { error } = await supabase
+    const { error } = await cloudflare
       .from('secondary_match_state')
       .upsert({
         id: 'current',

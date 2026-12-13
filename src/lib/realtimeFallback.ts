@@ -1,4 +1,4 @@
-import { supabase } from '@/integrations/supabase/client';
+import { cloudflare } from '@/integrations/cloudflare/client';
 import { logger } from '@/lib/logger';
 
 type RealtimeListener = (data: any) => void;
@@ -27,7 +27,7 @@ export function initRealtimeFallback() {
 async function checkRealtimeHealth(): Promise<boolean> {
   try {
     // Try to subscribe to a test channel
-    const channel = supabase.channel('health-check');
+    const channel = cloudflare.channel('health-check');
 
     channel.on('status', (status) => {
       if (status === 'SUBSCRIBED') {
@@ -44,7 +44,7 @@ async function checkRealtimeHealth(): Promise<boolean> {
 
     // Clean up after check
     setTimeout(() => {
-      supabase.removeChannel(channel);
+      cloudflare.removeChannel(channel);
     }, 5000);
 
     return realtimeHealthy;
@@ -65,7 +65,7 @@ export function subscribeWithFallback<T>(
 
   if (realtimeHealthy) {
     // Use real-time subscription
-    const channel = supabase
+    const channel = cloudflare
       .channel(`changes_${key}`)
       .on(
         'postgres_changes',
@@ -93,7 +93,7 @@ export function subscribeWithFallback<T>(
 
     // Return unsubscribe function
     return () => {
-      supabase.removeChannel(channel);
+      cloudflare.removeChannel(channel);
       stopPolling(key);
     };
   } else {
@@ -167,7 +167,7 @@ async function fetchAndCallback<T>(
   filter?: (row: T) => boolean
 ) {
   try {
-    const { data, error } = await supabase.from(table).select('*');
+    const { data, error } = await cloudflare.from(table).select('*');
 
     if (error) {
       logger.error(`Failed to fetch ${table}`, error);

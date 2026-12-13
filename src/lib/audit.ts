@@ -1,4 +1,4 @@
-import { supabase } from '@/integrations/supabase/client';
+import { cloudflare } from '@/integrations/cloudflare/client';
 import { logger } from '@/lib/logger';
 
 export type AuditAction =
@@ -35,7 +35,7 @@ export async function createAuditLog(entry: AuditEntry) {
       created_at: timestamp,
     };
 
-    const { error } = await supabase
+    const { error } = await cloudflare
       .from('audit_logs')
       .insert([auditRecord]);
 
@@ -57,7 +57,7 @@ export async function getAuditLogs(filters?: {
   limit?: number;
 }) {
   try {
-    let query = supabase.from('audit_logs').select('*');
+    let query = cloudflare.from('audit_logs').select('*');
 
     if (filters?.action) {
       query = query.eq('action', filters.action);

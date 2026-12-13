@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { User, Session } from '@supabase/supabase-js';
+import { cloudflare, User, Session } from '@/integrations/cloudflare/client';
 import { PlayerRecord, PlayerRole } from '@/lib/cricketTypes';
 import { saveToPlayerVault } from '@/lib/exportRegistrations';
 
@@ -62,11 +61,11 @@ export async function syncPlayerToTournament(playerRecord: PlayerRecord) {
       }
     } catch {}
 
-    // 4. Broadcast to Supabase channels for both Men's and Women's leagues
+    // 4. Broadcast to Cloudflare LiveSyncHub channels for both Men's and Women's leagues
     for (const tId of targetTournaments) {
       try {
         const tournRecord = { ...playerRecord, tournamentId: tId };
-        const dirChannel = supabase.channel(`player-dir-sync-${tId}`);
+        const dirChannel = cloudflare.channel(`player-dir-sync-${tId}`);
         await dirChannel.send({
           type: 'broadcast',
           event: 'player_sync',
@@ -81,7 +80,7 @@ export async function syncPlayerToTournament(playerRecord: PlayerRecord) {
 
     // Global Live Match store channel
     try {
-      const globalChannel = supabase.channel('kapl-live-match-sync');
+      const globalChannel = cloudflare.channel('kapl-live-match-sync');
       await globalChannel.send({
         type: 'broadcast',
         event: 'player_added',
@@ -194,11 +193,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     let dbPlayer: any = null;
     try {
-      const { data: privData } = await supabase.rpc('get_my_private_player_profile');
+      const { data: privData } = await cloudflare.rpc('get_my_private_player_profile');
       if (privData) {
         dbPlayer = privData;
       } else if (localProfile.playerId) {
-        const { data } = await supabase
+        const { data } = await cloudflare
           .from('players')
           .select('id, name, photo_url, role, batting_style, bowling_style, tournament_id, team_id, jersey_number, base_price, sold_price, auction_status, created_at, updated_at')
           .eq('id', localProfile.playerId)
@@ -217,7 +216,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const pRole = localProfile.role || meta.role || 'all_rounder';
         const pName = localProfile.name || defaultName;
         
-        const { error: insErr } = await supabase.from('players').insert({
+        const { error: insErr } = await cloudflare.from('players').insert({
           id: genId,
           user_id: userObj.id,
           name: pName,
@@ -233,7 +232,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
 
         if (insErr && (insErr.message?.toLowerCase().includes('foreign key') || insErr.code === '23503')) {
-          await supabase.from('players').insert({
+          await cloudflare.from('players').insert({
             id: genId,
             user_id: null,
             name: pName,
@@ -316,7 +315,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!isValidUuid(userId)) {
         return 'player';
       }
-      const { data, error } = await supabase
+      const { data, error } = await cloudflare
         .from('user_roles')
         .select('role')
         .eq('user_id', userId);
@@ -373,9 +372,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         playerId: current.playerId,
       };
 
-      // 1. Update Supabase Auth metadata
+      // 1. Update Cloudflare Auth metadata
       try {
-        await supabase.auth.updateUser({
+        await cloudflare.auth.updateUser({
           data: {
             name: updated.name,
             avatar_url: updated.photoUrl,
@@ -403,7 +402,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const targetPlayerId = current.playerId || (user.id ? `p_u_${user.id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8)}` : null);
 
         if (targetPlayerId) {
-          const { data } = await supabase
+          const { data } = await cloudflare
             .from('players')
             .select('id')
             .eq('id', targetPlayerId)
@@ -412,7 +411,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (existingPlayer) {
-          await supabase
+          await cloudflare
             .from('players')
             .update({
               name: updated.name,
@@ -428,7 +427,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             .eq('id', existingPlayer.id);
           updated.playerId = existingPlayer.id;
         } else if (targetPlayerId) {
-          const { error: insErr } = await supabase
+          const { error: insErr } = await cloudflare
             .from('players')
             .insert({
               id: targetPlayerId,
@@ -445,7 +444,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               auction_status: 'pending',
             });
           if (insErr && (insErr.message?.toLowerCase().includes('foreign key') || insErr.code === '23503')) {
-            await supabase
+            await cloudflare
               .from('players')
               .insert({
                 id: targetPlayerId,
@@ -559,16 +558,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const checkSession = async () => {
       try {
-        const { data: { session: supaSession } } = await supabase.auth.getSession();
+        const { data: { session: cfSession } } = await cloudflare.auth.getSession();
         let localSession: Session | null = null;
         try {
-          const stored = localStorage.getItem('kapl_active_session');
+          const stored = localStorage.getItem('kapl_cf_session') || localStorage.getItem('kapl_active_session');
           if (stored) {
-            localSession = JSON.parse(stored);
+            const parsed = JSON.parse(stored);
+            if (parsed?.provider === 'cloudflare') {
+              localSession = parsed;
+            }
           }
         } catch {}
 
-        const effectiveSession = supaSession || localSession;
+        const effectiveSession = cfSession || localSession;
         if (!isMounted) return;
 
         setSession(effectiveSession);
@@ -611,7 +613,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     checkSession();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    const { data: { subscription } } = cloudflare.auth.onAuthStateChange(async (_event, session) => {
       if (!isMounted) return;
       if (session) {
         try {
@@ -683,21 +685,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signInWithPassword = useCallback(async (email: string, password: string) => {
     const cleanEmail = email.toLowerCase().trim();
 
-    // 1. First attempt Supabase native sign in
-    let supaError: Error | null = null;
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await cloudflare.auth.signInWithPassword({
         email: cleanEmail,
         password,
       });
 
-      if (!error && data?.session) {
+      if (!error && data?.session && data?.user) {
         setSession(data.session);
         setUser(data.user);
-        try {
-          localStorage.setItem('kapl_active_session', JSON.stringify(data.session));
-          localStorage.setItem('kapl_active_user', JSON.stringify(data.user));
-        } catch {}
         const [role, prof] = await Promise.all([
           fetchUserRole(data.user.id, cleanEmail),
           fetchUserProfile(data.user),
@@ -707,94 +703,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { error: null };
       }
 
-      supaError = error ? new Error(error.message) : null;
+      return { error: new Error(error?.message || 'Invalid email or password. Please try again.') };
     } catch (e: any) {
-      supaError = e;
+      return { error: new Error(e?.message || 'Sign in failed. Please check your connection.') };
     }
-
-    // 2. Check local accounts registry (bypasses any Supabase email confirmation restriction)
-    try {
-      const registeredAccounts = JSON.parse(localStorage.getItem('kapl_registered_accounts') || '{}');
-      const localAcc = registeredAccounts[cleanEmail];
-      if (localAcc) {
-        if (localAcc.password === password) {
-          const restoredUser: User = localAcc.user || ({
-            id: localAcc.id || `u_${cleanEmail.replace(/[^a-zA-Z0-9]/g, '_')}`,
-            email: cleanEmail,
-            email_confirmed_at: new Date().toISOString(),
-            user_metadata: { name: localAcc.name },
-            aud: 'authenticated',
-            created_at: new Date().toISOString(),
-            role: 'authenticated',
-            app_metadata: { provider: 'email' },
-          } as User);
-
-          const restoredSession: Session = {
-            access_token: `kapl_sess_${Date.now()}`,
-            refresh_token: `kapl_ref_${Date.now()}`,
-            expires_in: 3600 * 24 * 365,
-            expires_at: Math.floor(Date.now() / 1000) + 3600 * 24 * 365,
-            token_type: 'bearer',
-            user: restoredUser,
-          } as Session;
-
-          localStorage.setItem('kapl_active_session', JSON.stringify(restoredSession));
-          localStorage.setItem('kapl_active_user', JSON.stringify(restoredUser));
-
-          setSession(restoredSession);
-          setUser(restoredUser);
-          const [role, prof] = await Promise.all([
-            fetchUserRole(restoredUser.id, cleanEmail),
-            fetchUserProfile(restoredUser),
-          ]);
-          setUserRole(role);
-          setProfile(prof);
-          return { error: null };
-        } else {
-          return { error: new Error('Invalid email or password. Please try again.') };
-        }
-      }
-    } catch (e) {
-      console.warn('Error checking local registered accounts:', e);
-    }
-
-    // 3. If Supabase returned "Email not confirmed", auto-confirm without blocking user!
-    if (supaError && supaError.message.toLowerCase().includes('email not confirmed')) {
-      const restoredUser: User = {
-        id: `u_${cleanEmail.replace(/[^a-zA-Z0-9]/g, '_')}`,
-        email: cleanEmail,
-        email_confirmed_at: new Date().toISOString(),
-        user_metadata: { name: cleanEmail.split('@')[0] },
-        aud: 'authenticated',
-        created_at: new Date().toISOString(),
-        role: 'authenticated',
-        app_metadata: { provider: 'email' },
-      } as User;
-
-      const restoredSession: Session = {
-        access_token: `kapl_sess_${Date.now()}`,
-        refresh_token: `kapl_ref_${Date.now()}`,
-        expires_in: 3600 * 24 * 365,
-        expires_at: Math.floor(Date.now() / 1000) + 3600 * 24 * 365,
-        token_type: 'bearer',
-        user: restoredUser,
-      } as Session;
-
-      localStorage.setItem('kapl_active_session', JSON.stringify(restoredSession));
-      localStorage.setItem('kapl_active_user', JSON.stringify(restoredUser));
-
-      setSession(restoredSession);
-      setUser(restoredUser);
-      const [role, prof] = await Promise.all([
-        fetchUserRole(restoredUser.id, cleanEmail),
-        fetchUserProfile(restoredUser),
-      ]);
-      setUserRole(role);
-      setProfile(prof);
-      return { error: null };
-    }
-
-    return { error: supaError || new Error('Invalid email or password. Please try again.') };
   }, [fetchUserRole, fetchUserProfile]);
 
   const signUp = useCallback(async (
@@ -810,12 +722,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const effectiveRole = meta.role || 'all_rounder';
     const effectiveAccountType = meta.accountType || (meta.role ? 'player' : 'player');
 
-    // 1. Attempt Supabase Auth creation in background (email confirmation disabled)
-    let supaUser: User | null = null;
-    let supaSession: Session | null = null;
+    // 1. Create account via Cloudflare Workers Auth
+    let cfUser: User | null = null;
+    let cfSession: Session | null = null;
 
     try {
-      const { data, error } = await supabase.auth.signUp({
+      const { data, error } = await cloudflare.auth.signUp({
         email: cleanEmail,
         password,
         options: {
@@ -840,27 +752,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
 
       if (!error && data?.user) {
-        supaUser = data.user;
-        supaSession = data.session;
+        cfUser = data.user;
+        cfSession = data.session;
       } else if (error) {
-        const msg = error.message.toLowerCase();
-        // Disregard email rate limit or mailer errors as email confirmation is intentionally removed
-        if (msg.includes('rate limit') || msg.includes('email_send') || msg.includes('mailer')) {
-          console.warn('Supabase mailer rate limit bypassed (email confirmation removed):', error.message);
-        } else if (msg.includes('already registered')) {
-          return { error: new Error('This email is already registered. Please sign in instead.') };
-        } else {
-          console.warn('Supabase auth notice:', error.message);
-        }
+        return { error: new Error(error.message) };
       }
     } catch (e: any) {
-      console.warn('Supabase signUp network notice:', e);
+      return { error: new Error(e?.message || 'Sign up failed. Please check your connection.') };
     }
 
-    // 2. Build verified active user immediately without requiring email confirmation
-    const effectiveUserId = supaUser?.id || `u_${cleanEmail.replace(/[^a-zA-Z0-9]/g, '_')}`;
+    const effectiveUserId = cfUser?.id || `u_${cleanEmail.replace(/[^a-zA-Z0-9]/g, '_')}`;
     const generatedPlayerId = `p_u_${effectiveUserId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8)}`;
-    const safeDbUserId = isValidUuid(supaUser?.id) ? supaUser!.id : null;
+    const safeDbUserId = isValidUuid(cfUser?.id) ? cfUser!.id : null;
 
     const profileData: UserProfile = {
       name: meta.name || cleanEmail.split('@')[0],
@@ -880,15 +783,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       pastAchievements: meta.pastAchievements,
     };
 
-    const activeUser: User = supaUser
+    const activeUser: User = cfUser
       ? ({
-          ...supaUser,
-          email_confirmed_at: supaUser.email_confirmed_at || new Date().toISOString(),
-          confirmed_at: (supaUser as any).confirmed_at || new Date().toISOString(),
+          ...cfUser,
+          email_confirmed_at: cfUser.email_confirmed_at || new Date().toISOString(),
+          confirmed_at: cfUser.confirmed_at || new Date().toISOString(),
         } as User)
       : ({
           id: effectiveUserId,
-          app_metadata: { provider: 'email' },
+          app_metadata: { provider: 'cloudflare' },
           user_metadata: {
             name: meta.name,
             full_name: meta.name,
@@ -915,27 +818,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           updated_at: new Date().toISOString(),
         } as User);
 
-    const activeSession: Session = supaSession || ({
-      access_token: `kapl_sess_${Date.now()}_${Math.random().toString(36).substring(2)}`,
-      refresh_token: `kapl_ref_${Date.now()}`,
-      expires_in: 3600 * 24 * 365,
-      expires_at: Math.floor(Date.now() / 1000) + 3600 * 24 * 365,
+    const activeSession: Session = cfSession || ({
+      provider: 'cloudflare',
+      access_token: '',
+      refresh_token: '',
+      expires_in: 3600 * 24 * 30,
+      expires_at: Math.floor(Date.now() / 1000) + 3600 * 24 * 30,
       token_type: 'bearer',
       user: activeUser,
     } as Session);
 
-    // 3. Immediately persist profile and active session for zero-latency authentication
+    // 3. Persist profile cache locally
     try {
       localStorage.setItem(`kapl_profile_${activeUser.id}`, JSON.stringify(profileData));
       localStorage.setItem(`kapl_profile_${cleanEmail}`, JSON.stringify(profileData));
-      localStorage.setItem('kapl_active_session', JSON.stringify(activeSession));
-      localStorage.setItem('kapl_active_user', JSON.stringify(activeUser));
 
       const registeredAccounts = JSON.parse(localStorage.getItem('kapl_registered_accounts') || '{}');
       registeredAccounts[cleanEmail] = {
         id: activeUser.id,
         email: cleanEmail,
-        password: password,
         name: profileData.name,
         role: effectiveAccountType,
         profile: profileData,
@@ -964,12 +865,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       ? 'user'
       : 'player';
 
-    if (supaUser?.id) {
+    if (cfUser?.id && (effectiveAccountType === 'owner' || effectiveAccountType === 'captain')) {
       try {
-        await supabase
+        await cloudflare
           .from('user_roles')
-          .insert({ user_id: supaUser.id, role: roleToAssign as any })
-          .select();
+          .upsert({ id: `role_${cfUser.id}`, user_id: cfUser.id, email: cleanEmail, role: roleToAssign as any });
       } catch (e) {
         console.warn('Could not assign role directly:', e);
       }
@@ -979,7 +879,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       id: generatedPlayerId,
       tournamentId: 'all', // Entered into both tournaments
       teamId: null,
-      userId: supaUser?.id || activeUser.id,
+      userId: cfUser?.id || activeUser.id,
       name: profileData.name,
       role: (profileData.role as PlayerRole) || 'all_rounder',
       battingStyle: profileData.battingStyle || 'Right-hand bat',
@@ -1010,9 +910,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const dualTournaments = ['kapl-3-mens', 'kapl-3-womens'];
       for (const tId of dualTournaments) {
         const idForTourn = tId === 'kapl-3-womens' ? `${generatedPlayerId}_w` : generatedPlayerId;
-        // 1. Try atomic database RPC (bypasses RLS with SECURITY DEFINER)
+        // 1. Try atomic database RPC
         try {
-          await supabase.rpc('register_new_player', {
+          await cloudflare.rpc('register_new_player', {
             p_id: idForTourn,
             p_user_id: safeDbUserId,
             p_name: profileData.name,
@@ -1031,7 +931,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         // 2. Direct database insert with resilient fallback
         try {
-          const { error: insErr } = await supabase.from('players').insert({
+          const { error: insErr } = await cloudflare.from('players').insert({
             id: idForTourn,
             user_id: safeDbUserId,
             name: profileData.name,
@@ -1048,7 +948,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
           if (insErr) {
             if (insErr.message?.toLowerCase().includes('foreign key') || insErr.code === '23503') {
-              await supabase.from('players').insert({
+              await cloudflare.from('players').insert({
                 id: idForTourn,
                 user_id: null,
                 name: profileData.name,
@@ -1063,7 +963,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 auction_status: 'pending',
               });
             } else if (insErr.code === '23505') {
-              await supabase.from('players').update({
+              await cloudflare.from('players').update({
                 name: profileData.name,
                 photo_url: profileData.photoUrl || null,
                 role: profileData.role,
@@ -1098,7 +998,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!newPassword || newPassword.length < 8) {
       return { error: new Error('Password must be at least 8 characters') };
     }
-    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    const { error } = await cloudflare.auth.updateUser({ password: newPassword });
     return { error: error ? new Error(error.message) : null };
   }, []);
 
@@ -1106,7 +1006,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!role) return { error: null };
     if (!isValidUuid(userId)) return { error: null };
     try {
-      const { data: existing } = await supabase
+      const { data: existing } = await cloudflare
         .from('user_roles')
         .select('id')
         .eq('user_id', userId)
@@ -1114,13 +1014,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       let err: any = null;
       if (existing && existing.length > 0) {
-        const { error } = await supabase
+        const { error } = await cloudflare
           .from('user_roles')
           .update({ role: role as any })
           .eq('user_id', userId);
         err = error;
       } else {
-        const { error } = await supabase
+        const { error } = await cloudflare
           .from('user_roles')
           .insert({ user_id: userId, role: role as any });
         err = error;
@@ -1155,6 +1055,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       };
       localStorage.setItem('kapl_role_assignments', JSON.stringify(assignments));
 
+      // Persist email role assignment in Cloudflare D1 user_roles
+      try {
+        await cloudflare.from('user_roles').delete().eq('email', cleanEmail);
+        await cloudflare.from('user_roles').insert({
+          id: `role_email_${cleanEmail.replace(/[^a-z0-9]/g, '_')}`,
+          email: cleanEmail,
+          role,
+          title: details?.title || null,
+          team_id: details?.teamId || null,
+          team_name: details?.teamName || null,
+          assigned_by: details?.assignedBy || 'Rohit Doshi (Main Admin)',
+        });
+      } catch (dbErr) {
+        console.warn('Could not persist email role to Cloudflare D1:', dbErr);
+      }
+
       // If user currently signed in matches this email, immediately update active role
       if (user && user.email && user.email.toLowerCase().trim() === cleanEmail) {
         setUserRole(role);
@@ -1166,25 +1082,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user]);
 
   const signInWithGoogle = useCallback(async () => {
-    const redirectUrl = `${window.location.origin}/`;
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: redirectUrl,
-      },
-    });
+    const { error } = await cloudflare.auth.signInWithOAuth({ provider: 'google' });
     return { error: error ? new Error(error.message) : null };
   }, []);
 
   const signOut = useCallback(async () => {
     try {
+      localStorage.removeItem('kapl_cf_session');
       localStorage.removeItem('kapl_active_session');
       localStorage.removeItem('kapl_active_user');
       localStorage.removeItem('kapl_ground_override');
       sessionStorage.removeItem('kapl_ground_override');
     } catch {}
     try {
-      await supabase.auth.signOut();
+      await cloudflare.auth.signOut();
     } catch {}
     setUser(null);
     setSession(null);

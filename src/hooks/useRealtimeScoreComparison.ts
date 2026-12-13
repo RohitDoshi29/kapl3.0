@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { cloudflare } from '@/integrations/cloudflare/client';
 import { Match } from '@/lib/cricketTypes';
 
 interface ScoreData {
@@ -33,8 +33,8 @@ export function useRealtimeScoreComparison() {
   // Load initial data
   const loadData = useCallback(async () => {
     const [primaryRes, secondaryRes] = await Promise.all([
-      supabase.from('match_state').select('*').eq('id', 'current').maybeSingle(),
-      supabase.from('secondary_match_state').select('*').eq('id', 'current').maybeSingle(),
+      cloudflare.from('match_state').select('*').eq('id', 'current').maybeSingle(),
+      cloudflare.from('secondary_match_state').select('*').eq('id', 'current').maybeSingle(),
     ]);
 
     if (primaryRes.data) {
@@ -56,7 +56,7 @@ export function useRealtimeScoreComparison() {
 
   // Subscribe to both tables in real-time using proper channel setup
   useEffect(() => {
-    const primaryChannel = supabase
+    const primaryChannel = cloudflare
       .channel('primary-score-realtime')
       .on(
         'postgres_changes',
@@ -71,7 +71,7 @@ export function useRealtimeScoreComparison() {
       )
       .subscribe();
 
-    const secondaryChannel = supabase
+    const secondaryChannel = cloudflare
       .channel('secondary-score-realtime')
       .on(
         'postgres_changes',
@@ -87,8 +87,8 @@ export function useRealtimeScoreComparison() {
       .subscribe();
 
     return () => {
-      supabase.removeChannel(primaryChannel);
-      supabase.removeChannel(secondaryChannel);
+      cloudflare.removeChannel(primaryChannel);
+      cloudflare.removeChannel(secondaryChannel);
     };
   }, []);
 

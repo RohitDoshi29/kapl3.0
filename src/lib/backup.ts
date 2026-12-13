@@ -1,4 +1,4 @@
-import { supabase } from '@/integrations/supabase/client';
+import { cloudflare } from '@/integrations/cloudflare/client';
 import { logger } from '@/lib/logger';
 import { auditLogger } from '@/lib/audit';
 
@@ -39,9 +39,9 @@ export async function createBackup(
 
     // Fetch data to backup
     const [playersResult, teamsResult, salesResult] = await Promise.all([
-      supabase.from('players').select('*'),
-      supabase.from('teams').select('*'),
-      supabase.from('player_sales').select('*'),
+      cloudflare.from('players').select('*'),
+      cloudflare.from('teams').select('*'),
+      cloudflare.from('player_sales').select('*'),
     ]);
 
     if (playersResult.error || teamsResult.error || salesResult.error) {
@@ -66,7 +66,7 @@ export async function createBackup(
     backup.completedAt = new Date().toISOString();
 
     // Store backup metadata in database
-    const { error: dbError } = await supabase.from('backups').insert([
+    const { error: dbError } = await cloudflare.from('backups').insert([
       {
         backup_name: backup.name,
         backup_type: backup.type,
@@ -136,19 +136,19 @@ export async function restoreBackup(backupId: string): Promise<void> {
 
     // Restore players
     if (players && players.length > 0) {
-      const { error: playersError } = await supabase.from('players').upsert(players);
+      const { error: playersError } = await cloudflare.from('players').upsert(players);
       if (playersError) throw playersError;
     }
 
     // Restore teams
     if (teams && teams.length > 0) {
-      const { error: teamsError } = await supabase.from('teams').upsert(teams);
+      const { error: teamsError } = await cloudflare.from('teams').upsert(teams);
       if (teamsError) throw teamsError;
     }
 
     // Restore sales
     if (sales && sales.length > 0) {
-      const { error: salesError } = await supabase.from('player_sales').upsert(sales);
+      const { error: salesError } = await cloudflare.from('player_sales').upsert(sales);
       if (salesError) throw salesError;
     }
 

@@ -1164,7 +1164,7 @@ export default function Profile() {
               </CardContent>
               <CardFooter className="pt-2 pb-5 border-t border-border/60 flex items-center justify-between">
                 <p className="text-[11px] text-muted-foreground">
-                  Secured by Supabase Authentication
+                  Secured by Cloudflare Auth
                 </p>
                 <Button
                   variant="destructive"

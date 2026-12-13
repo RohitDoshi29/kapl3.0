@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { cloudflare } from '@/integrations/cloudflare/client';
 import { Tournament, DEFAULT_TOURNAMENTS } from '@/lib/cricketTypes';
 
 interface TournamentContextType {
@@ -35,7 +35,7 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
   useEffect(() => {
     const fetchTournaments = async () => {
       try {
-        const { data, error } = await supabase
+        const { data, error } = await cloudflare
           .from('tournaments')
           .select('*')
           .order('category');
@@ -68,7 +68,7 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
     fetchTournaments();
 
     // Subscribe to changes in tournaments table
-    const channel = supabase
+    const channel = cloudflare
       .channel('tournaments_sync')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tournaments' }, (payload) => {
         if (payload.eventType === 'UPDATE') {
@@ -92,7 +92,7 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      cloudflare.removeChannel(channel);
     };
   }, []);
 

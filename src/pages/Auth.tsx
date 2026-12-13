@@ -198,7 +198,7 @@ export default function Auth() {
           <div className="text-center pt-2">
             <p className="text-[11px] text-muted-foreground flex items-center justify-center gap-1">
               <Shield className="w-3.5 h-3.5 text-primary" />
-              Secured by Supabase Authentication • KAPL Season 3.0
+              Secured by Cloudflare Auth • KAPL Season 3.0
             </p>
           </div>
         </CardContent>

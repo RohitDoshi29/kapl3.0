@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import { PlayerRecord } from './cricketTypes';
-import { supabase } from '@/integrations/supabase/client';
+import { cloudflare } from '@/integrations/cloudflare/client';
 
 export interface RegistrationExportRow {
   'Player Name': string;
@@ -239,9 +239,9 @@ export async function getAllStoredRegistrations(): Promise<RegistrationExportRow
     }
   } catch {}
 
-  // 4. Remote Supabase DB players
+  // 4. Remote Cloudflare D1 players
   try {
-    const { data: dbPlayers } = await supabase
+    const { data: dbPlayers } = await cloudflare
       .from('players')
       .select('id, name, role, batting_style, bowling_style, jersey_number, tournament_id, team_id, created_at');
 

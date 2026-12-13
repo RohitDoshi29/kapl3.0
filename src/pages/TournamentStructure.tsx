@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { supabase } from '@/integrations/supabase/client';
+import { cloudflare } from '@/integrations/cloudflare/client';
 import { Trophy, Medal, Sparkles, Clock, GitBranch, BarChart3 } from 'lucide-react';
 import { TournamentCeremonyModal } from '@/components/cricket/TournamentCeremonyModal';
 import { useTournamentHonors } from '@/hooks/useTournamentHonors';
@@ -38,7 +38,7 @@ export default function TournamentStructure() {
 
   useEffect(() => {
     const fetchTournamentState = async () => {
-      let { data } = await supabase
+      let { data } = await cloudflare
         .from('tournament_state')
         .select('*')
         .eq('id', activeTournamentId)
@@ -46,7 +46,7 @@ export default function TournamentStructure() {
       
       if (!data) {
         // Fallback to 'current' for backwards compatibility
-        const { data: legacyData } = await supabase
+        const { data: legacyData } = await cloudflare
           .from('tournament_state')
           .select('*')
           .eq('id', 'current')
@@ -64,7 +64,7 @@ export default function TournamentStructure() {
     fetchTournamentState();
 
     // Subscribe to real-time updates
-    const channel = supabase
+    const channel = cloudflare
       .channel(`tournament-state-${activeTournamentId}`)
       .on(
         'postgres_changes',
@@ -79,7 +79,7 @@ export default function TournamentStructure() {
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      cloudflare.removeChannel(channel);
     };
   }, [activeTournamentId]);
 

@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { cloudflare } from '@/integrations/cloudflare/client';
 import { Team, Match, MatchState, TeamStats, DEFAULT_TEAMS, DEFAULT_WOMENS_TEAMS, Ball, Over, Player, Innings, MatchType, SuperOver, DismissalType, WicketDetails, PlayerOfTheMatchData } from '@/lib/cricketTypes';
 import { getStoredFixtures, saveStoredFixtures } from '@/lib/fixturesData';
 import { MATCH_CONSTANTS } from '@/lib/matchConstants';
-import type { Json } from '@/integrations/supabase/types';
+import type { Json } from '@/integrations/cloudflare/types';
 import { toast } from 'sonner';
 
 // LocalStorage metadata helpers to persist Owner & Captain roles
@@ -99,7 +99,12 @@ const teamToDb = (team: Team) => ({
   initial_purse: team.initialPurse || 10000,
   remaining_purse: team.remainingPurse ?? 10000,
   max_squad_size: team.maxSquadSize || 10,
+  captain_name: team.captainName || null,
+  captain_player_id: team.captainPlayerId || null,
   captain_user_id: team.captainUserId || null,
+  owner_name: team.ownerName || null,
+  owner_email: team.ownerEmail || null,
+  owner_user_id: team.ownerUserId || null,
 });
 
 // Helper to create a new innings
@@ -494,7 +499,7 @@ export function broadcastLiveMatchDelta(
 function initSharedRealtimeChannel() {
   if (sharedRealtimeChannel) return sharedRealtimeChannel;
 
-  sharedRealtimeChannel = supabase
+  sharedRealtimeChannel = cloudflare
     .channel('kapl-live-match-sync', {
       config: { broadcast: { self: true } }
     })
@@ -649,7 +654,7 @@ function initSharedRealtimeChannel() {
       async (payload) => {
         const newStatus = (payload.new as any)?.status;
         if (payload.eventType === 'INSERT' || payload.eventType === 'DELETE' || newStatus === 'completed') {
-          const { data } = await supabase
+          const { data } = await cloudflare
             .from('match_history')
             .select('*')
             .order('created_at', { ascending: true });
@@ -681,7 +686,7 @@ function initSharedRealtimeChannel() {
       setTimeout(() => {
         if (sharedRealtimeChannel) {
           try {
-            supabase.removeChannel(sharedRealtimeChannel);
+            cloudflare.removeChannel(sharedRealtimeChannel);
           } catch (e) {}
           sharedRealtimeChannel = null;
           initSharedRealtimeChannel();
@@ -710,7 +715,7 @@ const lastHeartbeatRowSignatures: Record<string, string> = {};
 
 export async function pollMatchStateDatabase() {
   try {
-    const { data: stateRows, error } = await supabase
+    const { data: stateRows, error } = await cloudflare
       .from('match_state')
       .select('*');
 
@@ -901,7 +906,7 @@ export function useCricketStore(targetTournamentId?: string) {
         try {
           const stateData = JSON.parse(raw);
           const targetId = tId === 'kapl-3-womens' ? 'womens' : 'current';
-          const { error } = await supabase
+          const { error } = await cloudflare
             .from('match_state')
             .upsert({
               id: targetId,
@@ -1081,7 +1086,7 @@ export function useCricketStore(targetTournamentId?: string) {
     const loadData = async () => {
       try {
         // Load teams
-        const { data: teamsData, error: teamsError } = await supabase
+        const { data: teamsData, error: teamsError } = await cloudflare
           .from('teams')
           .select('*')
           .order('id');
@@ -1127,7 +1132,7 @@ export function useCricketStore(targetTournamentId?: string) {
         if (isMounted) setTeams(loadedTeams);
 
         // Load all match states (Men's and Women's leagues)
-        const { data: stateRows, error: stateError } = await supabase
+        const { data: stateRows, error: stateError } = await cloudflare
           .from('match_state')
           .select('*');
         
@@ -1157,7 +1162,7 @@ export function useCricketStore(targetTournamentId?: string) {
                 setPlayingPlayers({});
               }
               if (isDiscarded) {
-                supabase.from('match_state').update({
+                cloudflare.from('match_state').update({
                   current_match: null,
                   last_action: null,
                   updated_at: new Date().toISOString()
@@ -1172,7 +1177,7 @@ export function useCricketStore(targetTournamentId?: string) {
         }
 
         // Load match history
-        const { data: historyData, error: historyError } = await supabase
+        const { data: historyData, error: historyError } = await cloudflare
           .from('match_history')
           .select('*')
           .order('created_at', { ascending: true });
@@ -1238,7 +1243,7 @@ export function useCricketStore(targetTournamentId?: string) {
     setTeams(prev => (prev || []).map(t => t.id === teamId ? updatedTeam : t));
 
     // Save to database
-    const { error } = await supabase
+    const { error } = await cloudflare
       .from('teams')
       .update(teamToDb(updatedTeam))
       .eq('id', teamId);
@@ -1306,7 +1311,7 @@ export function useCricketStore(targetTournamentId?: string) {
 
     // 4. Remote Database sync
     try {
-      await supabase
+      await cloudflare
         .from('teams')
         .update({
           players: remainingPlayers as any,
@@ -1315,7 +1320,7 @@ export function useCricketStore(targetTournamentId?: string) {
         })
         .eq('id', teamId);
 
-      await supabase
+      await cloudflare
         .from('players')
         .update({
           team_id: null,
@@ -1384,12 +1389,12 @@ export function useCricketStore(targetTournamentId?: string) {
     }
 
     try {
-      const { error } = await supabase
+      const { error } = await cloudflare
         .from('match_state')
         .upsert(payload);
 
       if (error) {
-        console.warn('Supabase match_state upsert warning, queued locally:', error);
+        console.warn('Cloudflare match_state upsert warning, queued locally:', error);
         localStorage.setItem(`kapl_offline_sync_pending_${matchTournId}`, 'true');
         localStorage.setItem('kapl_offline_sync_pending', 'true');
         setPendingOfflineChanges(prev => prev + 1);
@@ -1450,10 +1455,10 @@ export function useCricketStore(targetTournamentId?: string) {
     // 1. Immediately broadcast delta across all tabs, windows, and devices
     broadcastLiveMatchDelta(matchWithPlayers, null, selectedPlayingPlayers);
 
-    // 2. Upsert into Supabase match_state with correct tournament target ID
+    // 2. Upsert into Cloudflare D1 match_state with correct tournament target ID
     const targetId = resolvedTournamentId === 'kapl-3-womens' ? 'womens' : 'current';
     try {
-      const { error } = await supabase
+      const { error } = await cloudflare
         .from('match_state')
         .upsert({
           id: targetId,
@@ -1464,7 +1469,7 @@ export function useCricketStore(targetTournamentId?: string) {
         });
 
       if (error) {
-        console.warn('Error saving match state to Supabase, queued locally:', error);
+        console.warn('Error saving match state to Cloudflare, queued locally:', error);
       }
     } catch (e) {
       console.warn('Network error in startMatch:', e);
@@ -1489,7 +1494,7 @@ export function useCricketStore(targetTournamentId?: string) {
 
     // Reset secondary scorer state so it cannot carry over a previous match
     try {
-      await supabase
+      await cloudflare
         .from('secondary_match_state')
         .upsert({
           id: 'current',
@@ -2334,8 +2339,8 @@ export function useCricketStore(targetTournamentId?: string) {
     const innings1WithPotm = match.innings1 ? { ...match.innings1, potm: potmPayload } : null;
     const innings2WithPotm = match.innings2 ? { ...match.innings2, potm: potmPayload } : null;
     
-    // Save to match history (storing POTM in innings JSONB for flawless schema compatibility)
-    const { error } = await supabase
+    // Save to match history (storing POTM in innings JSON for schema compatibility)
+    const { error } = await cloudflare
       .from('match_history')
       .insert({
         id: match.id,
@@ -2432,7 +2437,7 @@ export function useCricketStore(targetTournamentId?: string) {
         const inn1 = existing.innings1 ? { ...existing.innings1, potm: potmPayload } : null;
         const inn2 = existing.innings2 ? { ...existing.innings2, potm: potmPayload } : null;
 
-        await supabase
+        await cloudflare
           .from('match_history')
           .update({
             innings1: JSON.parse(JSON.stringify(inn1)) as Json,
@@ -2442,7 +2447,7 @@ export function useCricketStore(targetTournamentId?: string) {
       }
       toast.success(`Player of the Match awarded to ${potmData.playerName}!`);
     } catch (err) {
-      console.error('Error updating match POTM in Supabase:', err);
+      console.error('Error updating match POTM in Cloudflare:', err);
       toast.error('Failed to sync Player of the Match');
     }
   }, [matchHistory]);
@@ -2486,10 +2491,10 @@ export function useCricketStore(targetTournamentId?: string) {
       }
     } catch (e) {}
 
-    // 3. Persist to Supabase match_state
+    // 3. Persist to Cloudflare D1 match_state
     const targetId = tId === 'kapl-3-womens' ? 'womens' : 'current';
     try {
-      await supabase
+      await cloudflare
         .from('match_state')
         .update({
           current_match: null,
@@ -2900,7 +2905,7 @@ export function useCricketStore(targetTournamentId?: string) {
 
   const resetSeason = useCallback(async () => {
     // Delete all match history
-    const { error: historyError } = await supabase
+    const { error: historyError } = await cloudflare
       .from('match_history')
       .delete()
       .neq('id', '');
@@ -2994,9 +2999,9 @@ export function useCricketStore(targetTournamentId?: string) {
       } catch {}
     }
 
-    // 3. Invoke Supabase RPC reset_all_players_and_teams (atomic SECURITY DEFINER execution)
+    // 3. Invoke Cloudflare RPC reset_all_players_and_teams
     try {
-      const { error: rpcErr } = await supabase.rpc('reset_all_players_and_teams');
+      const { error: rpcErr } = await cloudflare.rpc('reset_all_players_and_teams');
       if (rpcErr) {
         console.warn('RPC reset_all_players_and_teams returned non-fatal error:', rpcErr);
       }
@@ -3012,14 +3017,14 @@ export function useCricketStore(targetTournamentId?: string) {
     }
 
     try {
-      await supabase.from('players').delete().neq('id', '');
+      await cloudflare.from('players').delete().neq('id', '');
     } catch (e) {
       console.warn('DB delete players fallback exception:', e);
     }
 
     for (const defaultTeam of resetTeams) {
       try {
-        await supabase
+        await cloudflare
           .from('teams')
           .update(teamToDb(defaultTeam))
           .eq('id', defaultTeam.id);

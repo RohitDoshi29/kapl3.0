@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { cloudflare } from '@/integrations/cloudflare/client';
 
 export type ScorerRole = 'scorer' | 'primary_scorer' | 'secondary_scorer' | 'admin' | 'user' | null;
 
@@ -9,7 +9,7 @@ export function useScorerRole() {
 
   const checkScorerRole = useCallback(async (userId: string): Promise<ScorerRole> => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await cloudflare
         .from('user_roles')
         .select('role')
         .eq('user_id', userId);
@@ -36,7 +36,7 @@ export function useScorerRole() {
 
   useEffect(() => {
     const checkRole = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const { data: { session } } = await cloudflare.auth.getSession();
       
       if (session?.user) {
         const role = await checkScorerRole(session.user.id);
@@ -47,7 +47,7 @@ export function useScorerRole() {
 
     checkRole();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+    const { data: { subscription } } = cloudflare.auth.onAuthStateChange(
       async (event, session) => {
         if (session?.user) {
           const role = await checkScorerRole(session.user.id);

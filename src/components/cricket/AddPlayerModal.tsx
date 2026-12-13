@@ -21,7 +21,7 @@ import {
 import { UserPlus, Trophy } from 'lucide-react';
 import { toast } from 'sonner';
 import { PlayerRecord, PlayerRole } from '@/lib/cricketTypes';
-import { supabase } from '@/integrations/supabase/client';
+import { cloudflare } from '@/integrations/cloudflare/client';
 import { saveToPlayerVault } from '@/lib/exportRegistrations';
 import { syncPlayerToTournament } from '@/contexts/AuthContext';
 import { validatePlayerInput } from '@/lib/schemas';
@@ -132,7 +132,7 @@ export function AddPlayerModal({
           for (const tId of dualTournaments) {
             const idForTourn = tId === 'kapl-3-womens' ? `${generatedId}_w` : generatedId;
             try {
-              const { error: insErr } = await supabase.from('players').insert({
+              const { error: insErr } = await cloudflare.from('players').insert({
                 id: idForTourn,
                 name: cleanName,
                 photo_url: photoUrl.trim() || null,
@@ -146,7 +146,7 @@ export function AddPlayerModal({
                 auction_status: 'pending',
               });
               if (insErr && insErr.code === '23505') {
-                await supabase.from('players').update({
+                await cloudflare.from('players').update({
                   name: cleanName,
                   photo_url: photoUrl.trim() || null,
                   role: role,
@@ -156,9 +156,14 @@ export function AddPlayerModal({
                   mobile_number: mobileNumber.trim() || null,
                   tournament_id: tId,
                 }).eq('id', idForTourn);
+              } else if (insErr) {
+                throw new Error(insErr.message || 'Database insert failed');
               }
-            } catch (e) {
+            } catch (e: any) {
               logger.warn('Direct player insert failed', { error: e, tournament: tId });
+              if (e?.message?.toLowerCase().includes('authentication')) {
+                toast.error('Please sign in first to save players to Cloudflare D1.');
+              }
             }
           }
 

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { cloudflare } from '@/integrations/cloudflare/client';
 
 interface HealthStatus {
   status: 'ok' | 'degraded' | 'error';
@@ -22,7 +22,7 @@ export default function Health() {
         let realtimeAvailable = false;
 
         try {
-          const { error: queryError } = await supabase
+          const { error: queryError } = await cloudflare
             .from('players')
             .select('id', { count: 'exact', head: true });
 
@@ -34,7 +34,7 @@ export default function Health() {
         }
 
         try {
-          realtimeAvailable = supabase.realtime.isConnected();
+          realtimeAvailable = cloudflare.realtime.isConnected();
         } catch {
           realtimeAvailable = false;
         }
@@ -47,6 +47,7 @@ export default function Health() {
           database: dbStatus,
           realtimeAvailable,
           details: {
+            provider: 'cloudflare-d1',
             uptime: Math.floor(performance.now() / 1000),
             buildTime: __BUILD_TIME__ || 'unknown',
           },

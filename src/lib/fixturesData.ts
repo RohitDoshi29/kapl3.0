@@ -1,5 +1,5 @@
 import { MatchFixture } from './cricketTypes';
-import { supabase } from '@/integrations/supabase/client';
+import { cloudflare } from '@/integrations/cloudflare/client';
 
 export const DEFAULT_MENS_FIXTURES: MatchFixture[] = [
   // Group A - Day 1
@@ -282,12 +282,12 @@ export function getStoredFixtures(tournamentId: string): MatchFixture[] {
 }
 
 /**
- * Asynchronously fetch tournament fixtures from Supabase tournaments.rules.fixtures.
+ * Asynchronously fetch tournament fixtures from Cloudflare D1 tournaments.rules.fixtures.
  * Falls back to localStorage if network is offline.
  */
 export async function fetchTournamentFixtures(tournamentId: string): Promise<MatchFixture[]> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await cloudflare
       .from('tournaments')
       .select('rules')
       .eq('id', tournamentId)
@@ -307,14 +307,14 @@ export async function fetchTournamentFixtures(tournamentId: string): Promise<Mat
       }
     }
   } catch (err) {
-    console.warn('Error fetching fixtures from Supabase:', err);
+    console.warn('Error fetching fixtures from Cloudflare:', err);
   }
 
   return getStoredFixtures(tournamentId);
 }
 
 /**
- * Persist fixtures locally and to Supabase tournaments table.
+ * Persist fixtures locally and to Cloudflare D1 tournaments table.
  */
 export async function saveStoredFixtures(tournamentId: string, fixtures: MatchFixture[]): Promise<boolean> {
   if (typeof window !== 'undefined') {
@@ -330,7 +330,7 @@ export async function saveStoredFixtures(tournamentId: string, fixtures: MatchFi
   }
 
   try {
-    const { data: tourn } = await supabase
+    const { data: tourn } = await cloudflare
       .from('tournaments')
       .select('rules')
       .eq('id', tournamentId)
@@ -342,7 +342,7 @@ export async function saveStoredFixtures(tournamentId: string, fixtures: MatchFi
       fixtures,
     };
 
-    const { error } = await supabase
+    const { error } = await cloudflare
       .from('tournaments')
       .update({
         rules: updatedRules,
@@ -351,7 +351,7 @@ export async function saveStoredFixtures(tournamentId: string, fixtures: MatchFi
       .eq('id', tournamentId);
 
     if (error) {
-      console.warn('Failed to sync fixtures to Supabase (saved locally):', error.message);
+      console.warn('Failed to sync fixtures to Cloudflare (saved locally):', error.message);
       return false;
     }
     return true;

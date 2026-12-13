@@ -1,16 +1,7 @@
-import WebSocket from 'ws';
-global.WebSocket = WebSocket;
-
-import { createClient } from '@supabase/supabase-js';
 import fs from 'fs';
 import path from 'path';
 
-const SUPABASE_URL = process.env.VITE_SUPABASE_URL || 'https://xenohljxgogwcvugisgg.supabase.co';
-const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_WR8_2naCb8qJXm0KBHkq5w_OHX4kcgZ';
-
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: { persistSession: false, autoRefreshToken: false },
-});
+const CLOUDFLARE_API_URL = (process.env.VITE_CLOUDFLARE_API_URL || 'https://kapl3-api.rohitdoshicolg.workers.dev').replace(/\/+$/, '');
 
 console.log('================================================================');
 console.log('🏏 KAPL 3.0 Ground Readiness & Full-System Verification Suite');
@@ -29,22 +20,34 @@ function assert(condition, message) {
   }
 }
 
-async function runVerification() {
-  // 1. Database Schema & Data Integrity
-  console.log('1. Database Tables & Dual League Architecture:');
-  const { data: tournaments, error: tErr } = await supabase.from('tournaments').select('*');
-  assert(!tErr && tournaments && tournaments.length >= 2, `Tournaments table verified (${tournaments?.length || 0} leagues found)`);
+async function cfGet(endpoint) {
+  const res = await fetch(`${CLOUDFLARE_API_URL}${endpoint}`);
+  const body = await res.json().catch(() => null);
+  return { ok: res.ok, body };
+}
 
-  const hasMens = tournaments?.some(t => t.id === 'kapl-3-mens');
-  const hasWomens = tournaments?.some(t => t.id === 'kapl-3-womens');
+async function runVerification() {
+  // 1. Cloudflare D1 Schema & Dual League Architecture
+  console.log('1. Cloudflare D1 Tables & Dual League Architecture:');
+  const { ok: hOk, body: health } = await cfGet('/health');
+  assert(hOk && health?.database === 'connected', `Cloudflare Worker & D1 online (${health?.provider || 'unknown'})`);
+
+  const { ok: tOk, body: tBody } = await cfGet('/db/tournaments?order=category.asc');
+  const tournaments = tBody?.data || [];
+  assert(tOk && tournaments.length >= 2, `Tournaments table verified (${tournaments.length} leagues found)`);
+
+  const hasMens = tournaments.some(t => t.id === 'kapl-3-mens');
+  const hasWomens = tournaments.some(t => t.id === 'kapl-3-womens');
   assert(hasMens, "Men's Tournament registered (kapl-3-mens)");
   assert(hasWomens, "Women's Tournament registered (kapl-3-womens)");
 
-  const { data: teams, error: teamsErr } = await supabase.from('teams').select('*');
-  assert(!teamsErr && teams && teams.length >= 8, `Teams table verified (${teams?.length || 0} teams registered)`);
+  const { ok: teamsOk, body: teamsBody } = await cfGet('/db/teams?order=id.asc');
+  const teams = teamsBody?.data || [];
+  assert(teamsOk && teams.length >= 8, `Teams table verified (${teams.length} teams registered)`);
 
-  const { data: players, error: pErr } = await supabase.from('players').select('id, name, role, batting_style, bowling_style, tournament_id, team_id, jersey_number');
-  assert(!pErr, `Players table online and queryable (${players?.length || 0} active tournament players)`);
+  const { ok: pOk, body: pBody } = await cfGet('/db/players?select=id,name,role,batting_style,bowling_style,tournament_id,team_id,jersey_number');
+  const players = pBody?.data || [];
+  assert(pOk, `Players table online and queryable (${players.length} active tournament players)`);
 
   // 2. Scoring Engine Mathematics
   console.log('\n2. Cricket Scoring Mechanics & Strike Rotation:');

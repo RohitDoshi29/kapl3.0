@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Trophy, AlertCircle, Home, LogOut, Shield, KeyRound, UserCheck, Lock } from 'lucide-react';
 import { toast } from 'sonner';
+import { cloudflare } from '@/integrations/cloudflare/client';
 
 interface AuthGuardProps {
   children: React.ReactNode;
@@ -86,7 +87,7 @@ export function AuthGuard({ children, allowedRoles }: AuthGuardProps) {
       });
     };
 
-    const handleUnlockWithPin = (e: React.FormEvent) => {
+    const handleUnlockWithPin = async (e: React.FormEvent) => {
       e.preventDefault();
       setPinError('');
       const cleanPin = pin.trim().toLowerCase();
@@ -99,6 +100,7 @@ export function AuthGuard({ children, allowedRoles }: AuthGuardProps) {
       if (VALID_EMERGENCY_PINS.includes(cleanPin)) {
         setIsUnlocking(true);
         try {
+          await cloudflare.auth.groundUnlock(cleanPin);
           localStorage.setItem('kapl_ground_override', 'admin');
           sessionStorage.setItem('kapl_ground_override', 'admin');
           toast.success('Emergency Ground Admin access unlocked!');

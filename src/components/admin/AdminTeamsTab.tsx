@@ -19,7 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { PRESET_COLORS, Team, Player, PLAYER_COUNT_OPTIONS } from '@/lib/cricketTypes';
 import { cn } from '@/lib/utils';
 import { useTournament } from '@/contexts/TournamentContext';
-import { supabase } from '@/integrations/supabase/client';
+import { cloudflare } from '@/integrations/cloudflare/client';
 
 function PlayerCard({ 
   player, 
@@ -325,7 +325,7 @@ function TeamCard({
 
       if (ownerEmail.trim()) {
         try {
-          const { data: userData } = await supabase
+          const { data: userData } = await cloudflare
             .from('user_roles')
             .select('*')
             .limit(1);

@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { useCricketStore } from '@/hooks/useCricketStore';
 import { useTournament } from '@/contexts/TournamentContext';
-import { supabase } from '@/integrations/supabase/client';
+import { cloudflare } from '@/integrations/cloudflare/client';
 import { toast } from 'sonner';
 import { Trophy, Medal, Award, Sparkles } from 'lucide-react';
 import { TournamentCeremonyModal } from '@/components/cricket/TournamentCeremonyModal';
@@ -38,7 +38,7 @@ export function AdminTournamentTab() {
 
   const fetchTournamentState = useCallback(async () => {
     let resolvedData: any = null;
-    const { data, error: fetchErr } = await supabase
+    const { data, error: fetchErr } = await cloudflare
       .from('tournament_state')
       .select('*')
       .eq('id', activeTournamentId)
@@ -46,7 +46,7 @@ export function AdminTournamentTab() {
 
     resolvedData = data;
     if (!resolvedData && activeTournamentId === 'kapl-3-mens') {
-      const { data: legacyData } = await supabase
+      const { data: legacyData } = await cloudflare
         .from('tournament_state')
         .select('*')
         .eq('id', 'current')
@@ -93,7 +93,7 @@ export function AdminTournamentTab() {
       updates.final_winner = null;
     }
 
-    const { error } = await supabase
+    const { error } = await cloudflare
       .from('tournament_state')
       .upsert({
         id: stateId,
@@ -349,7 +349,7 @@ export function AdminTournamentTab() {
         className="w-full"
         onClick={async () => {
           const stateId = tournamentState?.id || activeTournamentId;
-          const { error } = await supabase
+          const { error } = await cloudflare
             .from('tournament_state')
             .upsert({
               id: stateId,
