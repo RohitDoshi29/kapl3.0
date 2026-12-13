@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth, KaplExperienceLevel } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,7 +18,6 @@ import {
 import {
   Trophy,
   LogIn,
-  UserPlus,
   Shield,
   Eye,
   EyeOff,
@@ -29,7 +28,6 @@ import {
   Award,
   Crown,
   Star,
-  ArrowRight,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -234,29 +232,6 @@ export default function Auth() {
       <div className="absolute bottom-1/4 -right-20 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
       <div className={cn("w-full relative z-10 space-y-4", activeTab === 'signup' ? 'max-w-2xl' : 'max-w-md')}>
-        {/* Dedicated Player Registration Banner */}
-        <div className="p-3.5 sm:p-4 rounded-2xl border border-amber-500/35 bg-gradient-to-r from-amber-500/15 via-yellow-500/10 to-amber-500/15 backdrop-blur-xl flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg shadow-amber-500/10">
-          <div className="flex items-center gap-3 text-center sm:text-left">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0 text-xl">
-              🏏
-            </div>
-            <div>
-              <p className="text-xs sm:text-sm font-black text-foreground">
-                Looking for Dedicated Player Registration?
-              </p>
-              <p className="text-[11px] sm:text-xs text-muted-foreground">
-                Register with prior KAPL history, cricket role styles & live trading card preview.
-              </p>
-            </div>
-          </div>
-          <Link to="/register" className="w-full sm:w-auto shrink-0">
-            <Button size="sm" className="w-full sm:w-auto h-9 font-bold bg-amber-500 text-black hover:bg-amber-400 gap-1.5 shadow-sm">
-              <UserPlus className="w-3.5 h-3.5" />
-              Go to /register
-              <ArrowRight className="w-3 h-3" />
-            </Button>
-          </Link>
-        </div>
 
         <Card
           className="w-full shadow-2xl border border-white/[0.1] backdrop-blur-2xl bg-card/90 relative z-10 rounded-3xl transition-all duration-300"
@@ -356,16 +331,6 @@ export default function Auth() {
                   {isSubmitting ? 'Signing in...' : 'Sign In'}
                 </Button>
 
-                <div className="pt-2 text-center border-t border-white/10">
-                  <Link
-                    to="/register"
-                    className="text-xs text-amber-400 hover:text-amber-300 font-bold hover:underline transition-all inline-flex items-center gap-1.5"
-                  >
-                    <span>Don't have an account?</span>
-                    <span className="text-white underline font-extrabold">Register as Player</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
               </form>
             </TabsContent>
           </Tabs>

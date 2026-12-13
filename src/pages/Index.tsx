@@ -17,8 +17,6 @@ import { CricketAnimation, useCricketAnimation } from '@/components/cricket/Cric
 import { TournamentHonors } from '@/components/cricket/TournamentHonors';
 import { LiveCommentaryFeed } from '@/components/cricket/LiveCommentaryFeed';
 import { MatchFixturesCalendar } from '@/components/cricket/MatchFixturesCalendar';
-import { PlayerRegistrationPopup } from '@/components/cricket/PlayerRegistrationPopup';
-import { PlayerRegistrationHero } from '@/components/cricket/PlayerRegistrationHero';
 
 const Index = () => {
   const { activeTournamentId, currentTournament } = useTournament();
@@ -125,9 +123,6 @@ const Index = () => {
         <Header />
         <Navigation />
         <MultiMatchLiveBar />
-
-        {/* Player Registration Announcement Popup Modal */}
-        <PlayerRegistrationPopup />
 
       <main className="relative z-10 container mx-auto px-3 sm:px-4 py-4 md:py-6 space-y-5 md:space-y-6">
         {match && team1 && team2 ? (
@@ -249,9 +244,6 @@ const Index = () => {
                 winnerTeam={lastCompletedMatch.winner ? getTeam(lastCompletedMatch.winner) || null : null}
               />
             )}
-            
-            {/* Player Registration Hero Banner */}
-            <PlayerRegistrationHero tournamentName={currentTournament?.name || "KAPL 3.0"} />
 
             {/* Tournament Fixtures & Schedule (When No Live Match) */}
             <MatchFixturesCalendar />

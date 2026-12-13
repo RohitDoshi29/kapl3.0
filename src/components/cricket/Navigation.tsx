@@ -1,11 +1,10 @@
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
-import { Home, Shield, Trophy, GitBranch, Users, BarChart3, User, UserPlus } from 'lucide-react';
+import { Home, Shield, Trophy, GitBranch, Users, BarChart3, User } from 'lucide-react';
 
 const desktopNavItems: { path: string; label: string; icon: any; requiresAuth?: boolean }[] = [
   { path: '/', label: 'Live', icon: Home },
-  { path: '/register', label: 'Register', icon: UserPlus },
   { path: '/players', label: 'Players', icon: Users },
   { path: '/points', label: 'Points', icon: Trophy },
   { path: '/stats', label: 'Stats', icon: BarChart3 },
@@ -16,7 +15,6 @@ const desktopNavItems: { path: string; label: string; icon: any; requiresAuth?: 
 
 const mobileNavItems: { path: string; label: string; icon: any; alternatePaths?: string[]; requiresAuth?: boolean }[] = [
   { path: '/', label: 'Live', icon: Home },
-  { path: '/register', label: 'Register', icon: UserPlus },
   { path: '/players', label: 'Players', icon: Users },
   { path: '/points', label: 'Standings', icon: Trophy, alternatePaths: ['/points', '/bracket', '/stats'] },
   { path: '/profile', label: 'Profile', icon: User },
