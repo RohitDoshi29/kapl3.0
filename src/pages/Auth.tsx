@@ -357,15 +357,14 @@ export default function Auth() {
                 </Button>
 
                 <div className="pt-2 text-center border-t border-white/10">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('signup')}
+                  <Link
+                    to="/register"
                     className="text-xs text-amber-400 hover:text-amber-300 font-bold hover:underline transition-all inline-flex items-center gap-1.5"
                   >
                     <span>Don't have an account?</span>
-                    <span className="text-white underline font-extrabold">Create an Account</span>
+                    <span className="text-white underline font-extrabold">Register as Player</span>
                     <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                  </Link>
                 </div>
               </form>
             </TabsContent>

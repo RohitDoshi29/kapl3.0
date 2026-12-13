@@ -151,47 +151,6 @@ export function playWicketSound() {
 }
 
 /**
- * Auction Gavel: Solid wooden gavel strike (THWACK!)
- */
-export function playAuctionGavel() {
-  if (!isSoundEnabled()) return;
-  const ctx = getAudioContext();
-  if (!ctx) return;
-
-  const now = ctx.currentTime;
-
-  // 1. Sharp wooden strike
-  const strike = ctx.createOscillator();
-  const strikeGain = ctx.createGain();
-  strike.type = 'triangle';
-  strike.frequency.setValueAtTime(1200, now);
-  strike.frequency.exponentialRampToValueAtTime(140, now + 0.05);
-
-  strikeGain.gain.setValueAtTime(0.9, now);
-  strikeGain.gain.exponentialRampToValueAtTime(0.01, now + 0.07);
-
-  strike.connect(strikeGain);
-  strikeGain.connect(ctx.destination);
-  strike.start(now);
-  strike.stop(now + 0.07);
-
-  // 2. Wooden soundboard resonance
-  const resonance = ctx.createOscillator();
-  const resGain = ctx.createGain();
-  resonance.type = 'sine';
-  resonance.frequency.setValueAtTime(320, now + 0.02);
-  resonance.frequency.exponentialRampToValueAtTime(80, now + 0.22);
-
-  resGain.gain.setValueAtTime(0.6, now + 0.02);
-  resGain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
-
-  resonance.connect(resGain);
-  resGain.connect(ctx.destination);
-  resonance.start(now + 0.02);
-  resonance.stop(now + 0.25);
-}
-
-/**
  * Victory fanfare for match winner / tournament champion
  */
 export function playVictoryFanfare() {

@@ -34,9 +34,6 @@ import {
   Award,
   CheckCircle2,
   ArrowRight,
-  Gavel,
-  Check,
-  AlertCircle,
   HelpCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -271,7 +268,7 @@ export default function RegisterPlayer() {
           return;
         }
 
-        toast.success('Player Registered successfully! You are now entered into the Mega Auction.');
+        toast.success('Player Registered successfully! Welcome to KAPL Season 3.0.');
         setRegisteredSuccess(true);
       }
     } catch (err: any) {
@@ -331,7 +328,7 @@ export default function RegisterPlayer() {
                 Welcome to KAPL 3.0, {fullName}!
               </h2>
               <p className="text-muted-foreground text-sm max-w-lg mx-auto">
-                Your player card has been successfully saved to the tournament database and added to the Mega Auction pool.
+                Your player card has been successfully saved to the tournament database and added to the official KAPL 3.0 Player Directory.
               </p>
             </div>
 
@@ -351,26 +348,25 @@ export default function RegisterPlayer() {
                   </Badge>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Jersey #{jerseyNumber || '-'} • Base Price: ₹100 • {getExperienceBadge(experience).label}
+                  Jersey #{jerseyNumber || '-'} • {getExperienceBadge(experience).label}
                 </p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-4">
               <Button
-                onClick={() => navigate('/auction')}
+                onClick={() => navigate('/players')}
                 className="h-12 px-6 rounded-2xl font-bold bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-black shadow-lg shadow-amber-500/20 gap-2"
               >
-                <Gavel className="w-4 h-4" />
-                View in Auction Room
+                <Trophy className="w-4 h-4" />
+                Players Directory
               </Button>
               <Button
                 variant="outline"
-                onClick={() => navigate('/players')}
+                onClick={() => navigate('/')}
                 className="h-12 px-6 rounded-2xl font-bold border-white/15 gap-2"
               >
-                <Trophy className="w-4 h-4 text-emerald-400" />
-                Players Directory
+                Live Match Center
               </Button>
               <Button
                 variant="ghost"
@@ -396,14 +392,14 @@ export default function RegisterPlayer() {
                       KAPL Season 3.0 Official
                     </Badge>
                     <Badge className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 text-xs font-bold">
-                      Mega Auction Pool Draft
+                      Season 3.0 Roster Registration
                     </Badge>
                   </div>
                   <h1 className="text-3xl sm:text-4xl md:text-5xl font-black font-display tracking-tight text-foreground">
                     Player <span className="bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 bg-clip-text text-transparent">Registration</span>
                   </h1>
                   <p className="text-sm text-muted-foreground leading-relaxed">
-                    Complete your official cricket profile below. All registered players are automatically saved to the tournament database and draft pool for live franchise bidding.
+                    Complete your official cricket profile below. All registered players are automatically saved to the tournament database and official player directory.
                   </p>
                 </div>
 
@@ -415,10 +411,10 @@ export default function RegisterPlayer() {
                       </Button>
                     </Link>
                   )}
-                  <Link to="/auction">
+                  <Link to="/players">
                     <Button variant="ghost" className="h-11 rounded-2xl font-bold text-muted-foreground hover:text-foreground text-xs sm:text-sm gap-1.5">
-                      <Gavel className="w-4 h-4 text-amber-400" />
-                      Live Auction
+                      <Trophy className="w-4 h-4 text-amber-400" />
+                      Players Directory
                     </Button>
                   </Link>
                 </div>
@@ -438,7 +434,7 @@ export default function RegisterPlayer() {
                         <CardTitle className="text-lg font-bold">1. Tournament Division</CardTitle>
                       </div>
                       <CardDescription>
-                        Choose which tournament league you wish to enter for the auction pool.
+                        Choose which tournament league you are registering to compete in.
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
@@ -633,7 +629,7 @@ export default function RegisterPlayer() {
                         <CardTitle className="text-lg font-bold">3. Playing Role & Style</CardTitle>
                       </div>
                       <CardDescription>
-                        Define your primary cricketing role for the auctioneer and team managers.
+                        Define your primary cricketing role for tournament squads and match scorecards.
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
@@ -697,16 +693,6 @@ export default function RegisterPlayer() {
                             </SelectContent>
                           </Select>
                         </div>
-                      </div>
-
-                      <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-between">
-                        <div>
-                          <p className="text-xs font-bold text-amber-300">Official KAPL Base Price</p>
-                          <p className="text-[11px] text-muted-foreground">Standard starting bid in the Mega Auction pool</p>
-                        </div>
-                        <span className="text-base font-black text-amber-400 px-3 py-1 rounded-xl bg-amber-500/20 border border-amber-500/30">
-                          ₹100
-                        </span>
                       </div>
                     </CardContent>
                   </Card>
@@ -831,7 +817,7 @@ export default function RegisterPlayer() {
                               className="rounded-xl bg-background/60 border-white/10 h-11"
                             />
                             <p className="text-[11px] text-muted-foreground">
-                              Franchise owners review past stats during paddle bidding!
+                              Highlights appear on your official KAPL 3.0 player profile card.
                             </p>
                           </div>
                         </div>
@@ -911,7 +897,7 @@ export default function RegisterPlayer() {
                     ) : (
                       <>
                         <UserPlus className="w-5 h-5" />
-                        {isAuthenticated ? 'Update My Player Registration' : 'Register for KAPL 3.0 & Auction'}
+                        {isAuthenticated ? 'Update My Player Registration' : 'Register for KAPL 3.0'}
                         <ArrowRight className="w-5 h-5 ml-1" />
                       </>
                     )}
@@ -936,7 +922,7 @@ export default function RegisterPlayer() {
                   {/* Card Corner Ornaments */}
                   <div className="absolute top-3 left-3 flex items-center gap-1">
                     <Badge className="bg-amber-500 text-black font-black text-[10px] px-2 py-0.5 shadow-sm">
-                      ₹100 BASE
+                      KAPL 3.0
                     </Badge>
                   </div>
                   <div className="absolute top-3 right-3">
@@ -1014,7 +1000,7 @@ export default function RegisterPlayer() {
 
                   <div className="pt-2 text-[11px] text-muted-foreground flex items-center justify-center gap-1.5">
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Instant database sync & live auction broadcast</span>
+                    <span>Instant database sync & tournament directory listing</span>
                   </div>
                 </div>
 
@@ -1026,7 +1012,7 @@ export default function RegisterPlayer() {
                   </div>
                   <ul className="list-disc pl-4 space-y-1">
                     <li>All player registrations are stored permanently in the Supabase database.</li>
-                    <li>You will be immediately available in the Live Auction room for franchise paddles.</li>
+                    <li>Your profile will appear immediately in the official KAPL 3.0 Players Directory.</li>
                     <li>You can update your profile photo, bio, and playing style anytime from your Profile page.</li>
                   </ul>
                 </div>

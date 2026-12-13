@@ -43,21 +43,11 @@ async function runVerification() {
   const { data: teams, error: teamsErr } = await supabase.from('teams').select('*');
   assert(!teamsErr && teams && teams.length >= 8, `Teams table verified (${teams?.length || 0} teams registered)`);
 
-  const { data: players, error: pErr } = await supabase.from('players').select('id, name, role, batting_style, bowling_style, tournament_id, team_id, jersey_number, base_price, sold_price, auction_status');
+  const { data: players, error: pErr } = await supabase.from('players').select('id, name, role, batting_style, bowling_style, tournament_id, team_id, jersey_number');
   assert(!pErr, `Players table online and queryable (${players?.length || 0} active tournament players)`);
 
-  // 2. Auction Engine Verification
-  console.log('\n2. Auction Engine & Purse Mechanics:');
-  const { data: auctionState, error: aErr } = await supabase.from('auction_state').select('*');
-  assert(!aErr && auctionState, `Auction state table online (${auctionState?.length || 0} states active)`);
-
-  const initialPurse = 10000;
-  const bidAmount = 1500;
-  const remainingPurse = initialPurse - bidAmount;
-  assert(remainingPurse === 8500, `Purse deduction logic validated (10,000 - 1,500 = 8,500 pts)`);
-
-  // 3. Scoring Engine Mathematics
-  console.log('\n3. Cricket Scoring Mechanics & Strike Rotation:');
+  // 2. Scoring Engine Mathematics
+  console.log('\n2. Cricket Scoring Mechanics & Strike Rotation:');
   
   // Over count calculation test
   const calculateOver = (legalBalls) => `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
@@ -101,8 +91,8 @@ async function runVerification() {
   assert(nbResult.isLegalBall === false, 'No ball does not advance legal balls count');
   assert(nbResult.nextIsFreeHit === true, 'Next ball marked as Free Hit');
 
-  // 4. Single Official Scorer Scoring Progression & State Integrity
-  console.log('\n4. Single Official Scorer Scoring Progression & State Integrity:');
+  // 3. Single Official Scorer Scoring Progression & State Integrity
+  console.log('\n3. Single Official Scorer Scoring Progression & State Integrity:');
   const recordScorerBall = (innings, ballEvent) => {
     const isExtra = ballEvent.isWide || ballEvent.isNoBall;
     const isWicket = ballEvent.isWicket;
@@ -124,8 +114,8 @@ async function runVerification() {
   const nextBallWicket = recordScorerBall(nextBallDot, { runs: 0, isWide: false, isNoBall: false, isWicket: true });
   assert(nextBallWicket.wickets === 3 && nextBallWicket.oversDisplay === '4.2', 'Scorer wicket event correctly updates wickets (3) and over (4.2)');
 
-  // 5. Production Build & PWA Assets
-  console.log('\n5. Production Bundle & PWA Assets:');
+  // 4. Production Build & PWA Assets
+  console.log('\n4. Production Bundle & PWA Assets:');
   const manifestPath = path.resolve('public/manifest.json');
   assert(fs.existsSync(manifestPath), 'PWA Web App Manifest exists (public/manifest.json)');
 

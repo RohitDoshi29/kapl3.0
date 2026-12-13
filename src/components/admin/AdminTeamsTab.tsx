@@ -152,7 +152,7 @@ function PlayerCard({
             variant="ghost"
             className="h-9 w-9 p-0 text-destructive/70 hover:text-destructive hover:bg-destructive/10"
             onClick={() => {
-              if (window.confirm(`Remove ${player.name} from ${name}'s squad? The player will be returned to the auction pool.`)) {
+              if (window.confirm(`Remove ${player.name} from ${name}'s squad?`)) {
                 onRemove();
                 toast.success(`${player.name} removed from squad`);
               }
@@ -271,7 +271,7 @@ function TeamCard({
     setPlayerCount(newCount);
     
     const currentPlayers = team.players || [];
-    // If roster is empty (awaiting auction), do not inject dummy players
+    // If roster is empty, do not inject dummy players
     if (currentPlayers.length === 0) {
       onUpdate({ playerCount: newCount, maxSquadSize: newCount });
       toast.success(`Target squad size set to ${newCount} players`);
@@ -584,7 +584,7 @@ function TeamCard({
               <div className="p-4 rounded-xl border border-dashed border-border/80 text-center space-y-1">
                 <p className="text-xs font-semibold text-muted-foreground">No players allocated yet</p>
                 <p className="text-[11px] text-muted-foreground/80">
-                  Players (1 to 80) will be drafted into this team during the Live Auction stage.
+                  Assign registered players to this team roster to build the squad.
                 </p>
               </div>
             ) : (

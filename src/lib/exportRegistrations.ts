@@ -12,9 +12,6 @@ export interface RegistrationExportRow {
   'Jersey Number': string | number;
   'Gender': string;
   'Tournament': string;
-  'Base Price (₹)': number;
-  'Auction Status': string;
-  'Sold Price (₹)': string | number;
   'Allocated Team': string;
   'Registration Date': string;
   'Player ID': string;
@@ -22,7 +19,7 @@ export interface RegistrationExportRow {
 
 /**
  * Permanently save a player to the unresettable local vault.
- * This vault is NEVER touched by auction resets or seasonal clear commands.
+ * This vault is NEVER touched by seasonal clear commands.
  */
 export function saveToPlayerVault(player: Partial<PlayerRecord> & { email?: string; gender?: string }) {
   try {
@@ -81,7 +78,6 @@ export function saveToPlayerVault(player: Partial<PlayerRecord> & { email?: stri
  * Automatically repairs and synchronizes local player state across tabs and reloads:
  * 1. Purges zombie clear flags ('kapl_all_players_cleared', etc.) if any vault or registered players exist.
  * 2. Keeps `kapl_player_vault` and `kapl_registered_players` bidirectional in sync.
- * 3. Populates both `kapl_auction_players_kapl-3-mens` and `kapl_auction_players_kapl-3-womens` so newly created players appear instantly in Auction without tab-switch data loss.
  */
 export function repairAndSyncLocalPlayerState() {
   if (typeof window === 'undefined') return;
@@ -114,8 +110,6 @@ export function repairAndSyncLocalPlayerState() {
                 email: acc.email,
                 gender: p.gender || 'male',
                 tournamentId: 'all',
-                basePrice: 100,
-                auctionStatus: 'pending',
               });
             }
           }
@@ -150,45 +144,6 @@ export function repairAndSyncLocalPlayerState() {
         }
       });
       localStorage.setItem('kapl_player_vault', JSON.stringify(vaultList));
-    }
-
-    // Populate auction caches for both leagues so switching tabs never flashes 0 players
-    const masterList = vaultList.length > 0 ? vaultList : regList;
-    if (masterList.length > 0) {
-      for (const tid of ['kapl-3-mens', 'kapl-3-womens']) {
-        const rawAuc = localStorage.getItem(`kapl_auction_players_${tid}`);
-        let aucList = rawAuc ? JSON.parse(rawAuc) : [];
-        if (!Array.isArray(aucList)) aucList = [];
-        let modified = false;
-
-        masterList.forEach((p: any) => {
-          const expectedId = tid === 'kapl-3-womens' ? (p.id.endsWith('_w') ? p.id : `${p.id}_w`) : p.id.replace(/_w$/, '');
-          const existingIdx = aucList.findIndex((a: any) => a.id === expectedId || (a.name && p.name && a.name.toLowerCase() === p.name.toLowerCase()));
-          const candidateRecord = {
-            ...p,
-            id: expectedId,
-            tournamentId: tid,
-            auctionStatus: p.auctionStatus || 'pending',
-            basePrice: Number(p.basePrice || 100),
-          };
-          if (existingIdx >= 0) {
-            aucList[existingIdx] = { ...aucList[existingIdx], ...candidateRecord };
-            modified = true;
-          } else {
-            aucList.push(candidateRecord);
-            modified = true;
-          }
-        });
-
-        if (modified) {
-          localStorage.setItem(`kapl_auction_players_${tid}`, JSON.stringify(aucList));
-        }
-
-        const activeId = localStorage.getItem(`kapl_auction_active_player_${tid}`);
-        if (!activeId && aucList.length > 0) {
-          localStorage.setItem(`kapl_auction_active_player_${tid}`, aucList[0].id);
-        }
-      }
     }
   } catch (e) {
     console.warn('repairAndSyncLocalPlayerState notice:', e);
@@ -239,9 +194,6 @@ export async function getAllStoredRegistrations(): Promise<RegistrationExportRow
       'Jersey Number': record.jerseyNumber ?? record.jersey_number ?? existing?.['Jersey Number'] ?? 'N/A',
       'Gender': (record.gender || (record.tournamentId === 'kapl-3-womens' ? 'Female' : 'Male')).toUpperCase(),
       'Tournament': getTournamentLabel(record.tournamentId || record.tournament_id),
-      'Base Price (₹)': Number(record.basePrice || record.base_price || 100),
-      'Auction Status': (record.auctionStatus || record.auction_status || 'pending').toUpperCase(),
-      'Sold Price (₹)': record.soldPrice || record.sold_price ? Number(record.soldPrice || record.sold_price) : 'N/A',
       'Allocated Team': record.teamName || record.teamId || record.team_id || existing?.['Allocated Team'] || 'Unassigned',
       'Registration Date': record.createdAt || record.created_at || record.registeredAt || existing?.['Registration Date'] || new Date().toLocaleDateString('en-IN'),
       'Player ID': record.id || existing?.['Player ID'] || `p_${Date.now()}`,
@@ -291,7 +243,7 @@ export async function getAllStoredRegistrations(): Promise<RegistrationExportRow
   try {
     const { data: dbPlayers } = await supabase
       .from('players')
-      .select('id, name, role, batting_style, bowling_style, jersey_number, tournament_id, team_id, base_price, sold_price, auction_status, created_at');
+      .select('id, name, role, batting_style, bowling_style, jersey_number, tournament_id, team_id, created_at');
 
     if (dbPlayers && Array.isArray(dbPlayers)) {
       dbPlayers.forEach((p) => addOrUpdate(p, 'database'));
@@ -326,9 +278,6 @@ export async function exportRegistrationsToExcel(providedRows?: RegistrationExpo
         'Jersey Number': '-',
         'Gender': '-',
         'Tournament': "KAPL 3.0 Men's & Women's",
-        'Base Price (₹)': 100,
-        'Auction Status': 'PENDING',
-        'Sold Price (₹)': '-',
         'Allocated Team': '-',
         'Registration Date': new Date().toLocaleDateString('en-IN'),
         'Player ID': '-',
@@ -354,9 +303,6 @@ export async function exportRegistrationsToExcel(providedRows?: RegistrationExpo
     { wch: 14 }, // Jersey Number
     { wch: 10 }, // Gender
     { wch: 24 }, // Tournament
-    { wch: 14 }, // Base Price
-    { wch: 15 }, // Auction Status
-    { wch: 15 }, // Sold Price
     { wch: 20 }, // Allocated Team
     { wch: 18 }, // Registration Date
     { wch: 18 }, // Player ID
@@ -388,7 +334,7 @@ export async function exportRegistrationsToText(providedRows?: RegistrationExpor
   text += `===========================================================\n\n`;
 
   // CSV-style header
-  text += `Name | Phone | Role | Batting | Bowling | Jersey | Gender | Tournament | Base Price | Status | Team\n`;
+  text += `Name | Phone | Role | Batting | Bowling | Jersey | Gender | Tournament | Team\n`;
   text += `------------------------------------------------------------------------------------------------------------------------\n`;
 
   rows.forEach((r, idx) => {
@@ -396,8 +342,7 @@ export async function exportRegistrationsToText(providedRows?: RegistrationExpor
     text += `   - Phone: ${r['Phone Number']} | Email: ${r['Email']}\n`;
     text += `   - Role: ${r['Playing Role']} | Batting: ${r['Batting Style']} | Bowling: ${r['Bowling Style']}\n`;
     text += `   - Jersey: #${r['Jersey Number']} | Gender: ${r['Gender']} | Tournament: ${r['Tournament']}\n`;
-    text += `   - Status: ${r['Auction Status']} | Base: ₹${r['Base Price (₹)']} | Sold: ₹${r['Sold Price (₹)']} | Team: ${r['Allocated Team']}\n`;
-    text += `   - ID: ${r['Player ID']} | Registered: ${r['Registration Date']}\n\n`;
+    text += `   - Team: ${r['Allocated Team']} | ID: ${r['Player ID']} | Registered: ${r['Registration Date']}\n\n`;
   });
 
   text += `===========================================================\n`;

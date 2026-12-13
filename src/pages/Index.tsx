@@ -250,7 +250,7 @@ const Index = () => {
               />
             )}
             
-            {/* Player Registration Hero Banner (Before Mega Auction & Matches) */}
+            {/* Player Registration Hero Banner */}
             <PlayerRegistrationHero tournamentName={currentTournament?.name || "KAPL 3.0"} />
 
             {/* Tournament Fixtures & Schedule (When No Live Match) */}

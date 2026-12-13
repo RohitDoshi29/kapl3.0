@@ -1,12 +1,11 @@
 import { z } from 'zod';
-import { PlayerRole } from '@/lib/cricketTypes';
 
 export const PlayerInputSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100, 'Name too long'),
   role: z.enum(['all_rounder', 'batter', 'bowler', 'wicket_keeper'] as const),
   battingStyle: z.string().optional(),
   bowlingStyle: z.string().optional(),
-  basePrice: z.number().int().min(100, 'Base price minimum ₹100').max(10000, 'Base price maximum ₹10,000'),
+  basePrice: z.number().int().min(0).max(10000).optional().default(100),
   jerseyNumber: z.number().int().min(0).max(99).nullable().optional(),
   mobileNumber: z.string().regex(/^\d{10}$/, 'Invalid mobile number').nullable().optional().or(z.literal('')),
   photoUrl: z.string().url('Invalid photo URL').nullable().optional().or(z.literal('')),
@@ -22,24 +21,8 @@ export const TeamInputSchema = z.object({
   playersCount: z.number().int().nonnegative().optional(),
 });
 
-export const BidInputSchema = z.object({
-  playerId: z.string().min(1),
-  teamId: z.string().min(1),
-  bidAmount: z.number().int().positive('Bid must be positive'),
-  tournamentId: z.string().min(1),
-});
-
-export const AuctionSettingsSchema = z.object({
-  incrementAmount: z.number().int().positive().optional(),
-  baseIncrement: z.number().int().positive().optional(),
-  timerSeconds: z.number().int().positive().optional(),
-  maxPlayers: z.number().int().positive().optional(),
-});
-
 export type PlayerInput = z.infer<typeof PlayerInputSchema>;
 export type TeamInput = z.infer<typeof TeamInputSchema>;
-export type BidInput = z.infer<typeof BidInputSchema>;
-export type AuctionSettings = z.infer<typeof AuctionSettingsSchema>;
 
 export const validatePlayerInput = (data: unknown) => {
   try {
@@ -58,17 +41,6 @@ export const validateTeamInput = (data: unknown) => {
   } catch (error) {
     if (error instanceof z.ZodError) {
       return { success: false, error: error.errors[0]?.message || 'Invalid team data' };
-    }
-    return { success: false, error: 'Validation failed' };
-  }
-};
-
-export const validateBidInput = (data: unknown) => {
-  try {
-    return { success: true, data: BidInputSchema.parse(data) };
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return { success: false, error: error.errors[0]?.message || 'Invalid bid data' };
     }
     return { success: false, error: 'Validation failed' };
   }

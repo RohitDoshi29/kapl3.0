@@ -53,7 +53,7 @@ export function triggerCelebrationConfetti(durationMs: number = 3000) {
 }
 
 /**
- * Quick single shot confetti burst (for 4s, 6s, and auction sold hammer)
+ * Quick single shot confetti burst (for 4s and 6s)
  */
 export function triggerQuickBurst() {
   if (typeof window === 'undefined') return;

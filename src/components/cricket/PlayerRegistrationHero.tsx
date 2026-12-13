@@ -5,13 +5,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import { 
   UserPlus, 
   ArrowRight, 
-  Gavel, 
   Trophy, 
   ShieldCheck, 
   Sparkles, 
-  Flame, 
   Users, 
-  Calendar,
   Radio
 } from 'lucide-react';
 
@@ -39,7 +36,7 @@ export function PlayerRegistrationHero({ tournamentName = 'KAPL 3.0', onOpenPopu
           </span>
           <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 border border-amber-500/30 text-amber-300">
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            Mega Auction & Tournament
+            Official KAPL 3.0 League
           </span>
         </div>
 
@@ -54,7 +51,7 @@ export function PlayerRegistrationHero({ tournamentName = 'KAPL 3.0', onOpenPopu
           </h1>
 
           <p className="text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            Step onto the pitch! Register now to enter the Mega Auction pool before bidding commences. Create your verified tournament player profile to get drafted by franchise owners and compete for glory.
+            Step onto the pitch! Register now to create your verified KAPL 3.0 tournament player profile, connect with your squad, and compete for championship glory.
           </p>
         </div>
 
@@ -62,11 +59,11 @@ export function PlayerRegistrationHero({ tournamentName = 'KAPL 3.0', onOpenPopu
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-left">
           <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] hover:border-amber-500/40 transition-all group">
             <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center mb-2.5 group-hover:scale-110 transition-transform">
-              <Gavel className="w-4 h-4" />
+              <Users className="w-4 h-4" />
             </div>
-            <h4 className="text-sm font-bold text-foreground mb-1">Mega Auction Pool</h4>
+            <h4 className="text-sm font-bold text-foreground mb-1">Official Squad Roster</h4>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Enter the draft pool where franchise owners bid live with paddles and purse budgets.
+              Join Men's or Women's KAPL 3.0 teams and appear across live match scorecards and lineups.
             </p>
           </div>
 
@@ -109,11 +106,11 @@ export function PlayerRegistrationHero({ tournamentName = 'KAPL 3.0', onOpenPopu
                 </Button>
                 <Button
                   variant="outline"
-                  onClick={() => navigate('/auction')}
+                  onClick={() => navigate('/players')}
                   className="h-12 px-5 rounded-2xl font-bold border-white/15 bg-white/[0.04] hover:bg-white/[0.08] gap-2"
                 >
-                  <Gavel className="w-4 h-4 text-amber-400" />
-                  Live Auction Room
+                  <Users className="w-4 h-4 text-emerald-400" />
+                  Players Directory
                 </Button>
               </div>
             </div>
@@ -130,20 +127,20 @@ export function PlayerRegistrationHero({ tournamentName = 'KAPL 3.0', onOpenPopu
 
               <Button
                 variant="outline"
-                onClick={() => navigate('/auction')}
+                onClick={() => navigate('/players')}
                 className="h-13 px-6 rounded-2xl font-bold border-white/15 bg-white/[0.04] hover:bg-white/[0.08] text-foreground gap-2"
               >
-                <Gavel className="w-4 h-4 text-amber-400" />
-                View Auction Pool
+                <Users className="w-4 h-4 text-emerald-400" />
+                Registered Players
               </Button>
 
               <Button
                 variant="ghost"
-                onClick={() => navigate('/players')}
+                onClick={() => navigate('/points')}
                 className="h-13 px-5 rounded-2xl font-bold text-muted-foreground hover:text-foreground hover:bg-white/[0.06] gap-2"
               >
-                <Users className="w-4 h-4 text-emerald-400" />
-                Registered Players
+                <Trophy className="w-4 h-4 text-amber-400" />
+                Points Table
               </Button>
             </div>
           )}
@@ -151,7 +148,7 @@ export function PlayerRegistrationHero({ tournamentName = 'KAPL 3.0', onOpenPopu
           {/* Friendly Note on Match Status */}
           <div className="pt-2 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
             <Radio className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
-            <span>No live match right now. Matches begin immediately after the Mega Player Auction!</span>
+            <span>No live match right now. Check the match schedule below for upcoming fixtures!</span>
           </div>
         </div>
       </div>

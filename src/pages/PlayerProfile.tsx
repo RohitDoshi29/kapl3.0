@@ -72,7 +72,6 @@ export default function PlayerProfile() {
     usePlayerStats(id);
 
   const roleInfo = player ? ROLE_META[player.role] || ROLE_META.all_rounder : ROLE_META.all_rounder;
-  const isSold = player?.auctionStatus === 'sold' || Boolean(player?.soldPrice);
 
   const handleShare = () => {
     if (navigator.clipboard) {
@@ -230,7 +229,7 @@ export default function PlayerProfile() {
                 </div>
               </div>
 
-              {/* Right Column: Team Banner & Auction Badge */}
+              {/* Right Column: Team Banner */}
               <div className="flex flex-row md:flex-col items-center md:items-end justify-between gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-border/60">
                 {/* Team Badge */}
                 {team ? (
@@ -257,29 +256,6 @@ export default function PlayerProfile() {
                     Free Agent / Unassigned
                   </div>
                 )}
-
-                {/* Auction Badge */}
-                <div className="text-right">
-                  {isSold ? (
-                    <div className="inline-flex flex-col items-end">
-                      <span className="text-[10px] uppercase font-bold text-emerald-600 dark:text-emerald-400">
-                        Auction Sold Price
-                      </span>
-                      <span className="text-lg md:text-xl font-black text-emerald-500">
-                        ₹{player.soldPrice ? player.soldPrice.toLocaleString() : player.basePrice}
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="inline-flex flex-col items-end">
-                      <span className="text-[10px] uppercase font-bold text-muted-foreground">
-                        Base Price
-                      </span>
-                      <span className="text-base font-bold text-foreground">
-                        ₹{player.basePrice}
-                      </span>
-                    </div>
-                  )}
-                </div>
               </div>
             </div>
           </div>

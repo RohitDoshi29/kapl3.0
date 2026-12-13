@@ -4,7 +4,6 @@ import "./index.css";
 import { repairAndSyncLocalPlayerState } from "@/lib/exportRegistrations";
 import { initWebVitals } from "@/lib/vitals";
 import { initRealtimeFallback } from "@/lib/realtimeFallback";
-import { initIndexedDB } from "@/lib/indexedDB";
 
 // Immediately self-heal any zombie clear flags and synchronize players before render
 repairAndSyncLocalPlayerState();
@@ -17,9 +16,6 @@ repairAndSyncLocalPlayerState();
 
     // Initialize real-time subscription fallback
     initRealtimeFallback();
-
-    // Initialize IndexedDB for offline support
-    await initIndexedDB();
 
     // Register service worker for caching and offline support
     if ('serviceWorker' in navigator && import.meta.env.PROD) {

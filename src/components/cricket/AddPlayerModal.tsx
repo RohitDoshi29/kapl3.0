@@ -18,12 +18,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { UserPlus, Sparkles, Trophy, Gavel, ShieldCheck } from 'lucide-react';
+import { UserPlus, Trophy } from 'lucide-react';
 import { toast } from 'sonner';
 import { PlayerRecord, PlayerRole } from '@/lib/cricketTypes';
 import { supabase } from '@/integrations/supabase/client';
 import { saveToPlayerVault } from '@/lib/exportRegistrations';
-import { syncPlayerToAuctionAndTournament } from '@/contexts/AuthContext';
+import { syncPlayerToTournament } from '@/contexts/AuthContext';
 import { validatePlayerInput } from '@/lib/schemas';
 import { useRequestQueue } from '@/hooks/useRequestQueue';
 import { logger } from '@/lib/logger';
@@ -39,7 +39,6 @@ interface AddPlayerModalProps {
     role: PlayerRole;
     battingStyle?: string;
     bowlingStyle?: string;
-    basePrice?: number;
     jerseyNumber?: number | null;
     mobileNumber?: string | null;
     photoUrl?: string | null;
@@ -65,11 +64,10 @@ export function AddPlayerModal({
   const [role, setRole] = useState<PlayerRole>('all_rounder');
   const [battingStyle, setBattingStyle] = useState('Right-hand bat');
   const [bowlingStyle, setBowlingStyle] = useState('Right-arm medium');
-  const [basePrice, setBasePrice] = useState<number>(100);
   const [jerseyNumber, setJerseyNumber] = useState('');
   const [mobileNumber, setMobileNumber] = useState('');
   const [gender, setGender] = useState<'male' | 'female'>('male');
-  const [targetTourn, setTargetTourn] = useState<string>('all');
+  const [targetTourn, setTargetTourn] = useState<string>(tournamentId || 'all');
   const [photoUrl, setPhotoUrl] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { isPending, executeRequest } = useRequestQueue();
@@ -79,11 +77,10 @@ export function AddPlayerModal({
     setRole('all_rounder');
     setBattingStyle('Right-hand bat');
     setBowlingStyle('Right-arm medium');
-    setBasePrice(100);
     setJerseyNumber('');
     setMobileNumber('');
     setGender('male');
-    setTargetTourn('all');
+    setTargetTourn(tournamentId || 'all');
     setPhotoUrl('');
   };
 
@@ -103,7 +100,7 @@ export function AddPlayerModal({
       role,
       battingStyle,
       bowlingStyle,
-      basePrice: Number(basePrice) || 100,
+      basePrice: 100,
       jerseyNumber: jerseyNum,
       mobileNumber: mobileNumber.trim() || null,
       gender,
@@ -145,7 +142,7 @@ export function AddPlayerModal({
                 jersey_number: jerseyNum,
                 mobile_number: mobileNumber.trim() || null,
                 tournament_id: tId,
-                base_price: Number(basePrice) || 100,
+                base_price: 100,
                 auction_status: 'pending',
               });
               if (insErr && insErr.code === '23505') {
@@ -158,7 +155,6 @@ export function AddPlayerModal({
                   jersey_number: jerseyNum,
                   mobile_number: mobileNumber.trim() || null,
                   tournament_id: tId,
-                  base_price: Number(basePrice) || 100,
                 }).eq('id', idForTourn);
               }
             } catch (e) {
@@ -172,7 +168,7 @@ export function AddPlayerModal({
             role: role,
             battingStyle: battingStyle,
             bowlingStyle: bowlingStyle,
-            basePrice: Number(basePrice) || 100,
+            basePrice: 100,
             soldPrice: null,
             auctionStatus: 'pending',
             tournamentId: targetTourn,
@@ -188,12 +184,12 @@ export function AddPlayerModal({
             gender,
           });
 
-          await syncPlayerToAuctionAndTournament(masterRecord);
+          await syncPlayerToTournament(masterRecord);
         }
       });
 
       onPlayerAdded?.(validation.data as any);
-      toast.success(`🎉 ${cleanName} added to the Live Auction pool!`);
+      toast.success(`${cleanName} added to the KAPL 3.0 Player Directory!`);
       logger.info('Player added successfully', { playerName: cleanName, tournamentId: targetTourn });
       resetForm();
       setIsOpen(false);
@@ -217,7 +213,7 @@ export function AddPlayerModal({
             className="h-8.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-black text-xs gap-1.5 shadow-md shadow-amber-500/20 touch-manipulation"
           >
             <UserPlus className="w-3.5 h-3.5" />
-            <span>+ Add Player to Auction</span>
+            <span>+ Add Player</span>
           </Button>
         </DialogTrigger>
       )}
@@ -229,16 +225,16 @@ export function AddPlayerModal({
               variant="outline"
               className="bg-amber-500/15 text-amber-400 border-amber-500/30 text-[10px] font-bold px-2 py-0.5"
             >
-              <Gavel className="w-3 h-3 mr-1 text-amber-400" />
-              LIVE AUCTION DRAFT CANDIDATE
+              <Trophy className="w-3 h-3 mr-1 text-amber-400" />
+              KAPL 3.0 TOURNAMENT PLAYER
             </Badge>
           </div>
           <DialogTitle className="text-xl sm:text-2xl font-black font-display text-foreground flex items-center gap-2">
             <UserPlus className="w-6 h-6 text-amber-400" />
-            Add Player to Auction Pool
+            Add Player to Directory
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            Create a candidate to enter the live bidding podium. Candidate will be draftable by franchise teams immediately.
+            Create an official player profile for the KAPL Season 3.0 tournament directory and squad rosters.
           </DialogDescription>
         </DialogHeader>
 
@@ -250,7 +246,7 @@ export function AddPlayerModal({
             </Label>
             <Input
               id="player-name"
-              placeholder="e.g. Virat Kohli or Sarah Taylor"
+              placeholder="e.g. Virat Kohli or Smriti Mandhana"
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="h-10 text-xs sm:text-sm bg-white/[0.04] border-white/10 rounded-xl"
@@ -268,10 +264,10 @@ export function AddPlayerModal({
                   <SelectValue placeholder="Select Role" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all_rounder">👑 All-Rounder</SelectItem>
-                  <SelectItem value="batter">🏏 Pure Batter</SelectItem>
-                  <SelectItem value="bowler">⚡ Strike Bowler</SelectItem>
-                  <SelectItem value="wicket_keeper">🧤 Wicket-Keeper</SelectItem>
+                  <SelectItem value="all_rounder">All-Rounder</SelectItem>
+                  <SelectItem value="batter">Pure Batter</SelectItem>
+                  <SelectItem value="bowler">Strike Bowler</SelectItem>
+                  <SelectItem value="wicket_keeper">Wicket-Keeper</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -283,8 +279,8 @@ export function AddPlayerModal({
                   <SelectValue placeholder="Select Gender" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="male">👨 Male</SelectItem>
-                  <SelectItem value="female">👩 Female</SelectItem>
+                  <SelectItem value="male">Male</SelectItem>
+                  <SelectItem value="female">Female</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -323,22 +319,18 @@ export function AddPlayerModal({
             </div>
           </div>
 
-          {/* Base Price & Jersey Number */}
+          {/* Tournament Selection & Jersey Number */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-foreground">Base Value (₹)</Label>
-              <Select value={String(basePrice)} onValueChange={(val) => setBasePrice(Number(val))}>
-                <SelectTrigger className="h-10 text-xs sm:text-sm bg-white/[0.04] border-white/10 rounded-xl font-mono">
-                  <SelectValue placeholder="Base Price" />
+              <Label className="text-xs font-bold text-foreground">Tournament League</Label>
+              <Select value={targetTourn} onValueChange={setTargetTourn}>
+                <SelectTrigger className="h-10 text-xs sm:text-sm bg-white/[0.04] border-white/10 rounded-xl">
+                  <SelectValue placeholder="Tournament League" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="100">₹100 (Default Standard)</SelectItem>
-                  <SelectItem value="150">₹150</SelectItem>
-                  <SelectItem value="200">₹200 (Emerging Star)</SelectItem>
-                  <SelectItem value="250">₹250</SelectItem>
-                  <SelectItem value="300">₹300 (Premium Category)</SelectItem>
-                  <SelectItem value="400">₹400</SelectItem>
-                  <SelectItem value="500">₹500 (Icon Candidate)</SelectItem>
+                  <SelectItem value="all">Both Men's & Women's Leagues</SelectItem>
+                  <SelectItem value="kapl-3-mens">KAPL 3.0 Men's Tournament</SelectItem>
+                  <SelectItem value="kapl-3-womens">KAPL 3.0 Women's Tournament</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -360,22 +352,8 @@ export function AddPlayerModal({
             </div>
           </div>
 
-          {/* Tournament Selection & Mobile Phone */}
+          {/* Mobile Phone & Photo URL */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-bold text-foreground">Tournament League</Label>
-              <Select value={targetTourn} onValueChange={setTargetTourn}>
-                <SelectTrigger className="h-10 text-xs sm:text-sm bg-white/[0.04] border-white/10 rounded-xl">
-                  <SelectValue placeholder="Tournament League" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">🏆 Both Men's & Women's Leagues</SelectItem>
-                  <SelectItem value="kapl-3-mens">🏏 KAPL 3.0 Men's Tournament</SelectItem>
-                  <SelectItem value="kapl-3-womens">🏏 KAPL 3.0 Women's Tournament</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
             <div className="space-y-1.5">
               <Label htmlFor="player-phone" className="text-xs font-bold text-foreground">
                 Mobile Number (optional)
@@ -389,20 +367,19 @@ export function AddPlayerModal({
                 className="h-10 text-xs sm:text-sm bg-white/[0.04] border-white/10 rounded-xl font-mono"
               />
             </div>
-          </div>
 
-          {/* Photo URL */}
-          <div className="space-y-1.5">
-            <Label htmlFor="player-photo" className="text-xs font-bold text-foreground">
-              Photo URL (optional)
-            </Label>
-            <Input
-              id="player-photo"
-              placeholder="https://... photo link (leave blank for auto avatar)"
-              value={photoUrl}
-              onChange={(e) => setPhotoUrl(e.target.value)}
-              className="h-10 text-xs sm:text-sm bg-white/[0.04] border-white/10 rounded-xl"
-            />
+            <div className="space-y-1.5">
+              <Label htmlFor="player-photo" className="text-xs font-bold text-foreground">
+                Photo URL (optional)
+              </Label>
+              <Input
+                id="player-photo"
+                placeholder="https://... photo link (optional)"
+                value={photoUrl}
+                onChange={(e) => setPhotoUrl(e.target.value)}
+                className="h-10 text-xs sm:text-sm bg-white/[0.04] border-white/10 rounded-xl"
+              />
+            </div>
           </div>
 
           {/* Action CTAs */}
@@ -422,14 +399,7 @@ export function AddPlayerModal({
               disabled={isSubmitting}
               className="h-10 px-5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-black text-xs sm:text-sm gap-2 shadow-lg shadow-amber-500/25"
             >
-              {isSubmitting ? (
-                <span>Adding to Auction...</span>
-              ) : (
-                <>
-                  <UserPlus className="w-4 h-4" />
-                  <span>Add Player to Live Auction</span>
-                </>
-              )}
+              {isSubmitting ? 'Adding Player...' : 'Add Player'}
             </Button>
           </div>
         </form>

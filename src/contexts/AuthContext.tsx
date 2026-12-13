@@ -2,13 +2,12 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { supabase } from '@/integrations/supabase/client';
 import { User, Session } from '@supabase/supabase-js';
 import { PlayerRecord, PlayerRole } from '@/lib/cricketTypes';
-import { generateAuctionPlayers } from '@/lib/mockPlayersData';
 import { saveToPlayerVault } from '@/lib/exportRegistrations';
 
 export const isValidUuid = (id?: string | null): boolean =>
   Boolean(id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id));
 
-export async function syncPlayerToAuctionAndTournament(playerRecord: PlayerRecord) {
+export async function syncPlayerToTournament(playerRecord: PlayerRecord) {
   try {
     const targetTournaments = ['kapl-3-mens', 'kapl-3-womens'];
     localStorage.removeItem('kapl_all_players_cleared');
@@ -31,47 +30,7 @@ export async function syncPlayerToAuctionAndTournament(playerRecord: PlayerRecor
     }
     localStorage.setItem('kapl_registered_players', JSON.stringify(regList));
 
-    // 2. Update auction pool across BOTH tournaments so players enter both leagues
-    for (const tId of targetTournaments) {
-      const isReset = typeof window !== 'undefined' && localStorage.getItem(`kapl_auction_manually_reset_${tId}`) === 'true';
-      const auctionRaw = localStorage.getItem(`kapl_auction_players_${tId}`);
-      let auctionList: PlayerRecord[] = [];
-      if (auctionRaw) {
-        try {
-          const parsed = JSON.parse(auctionRaw);
-          if (Array.isArray(parsed)) {
-            auctionList = parsed.filter((p: any) => p && !/^[ab][1-4]-/.test(p.id));
-          }
-        } catch {}
-      }
-      if (auctionList.length === 0 && isReset) {
-        auctionList = generateAuctionPlayers(tId);
-      }
-      const tournRecordId = tId === 'kapl-3-womens' ? `${playerRecord.id}_w` : playerRecord.id;
-      const tournRecord: PlayerRecord = {
-        ...playerRecord,
-        id: tournRecordId,
-        tournamentId: tId,
-      };
-      const aucIdx = auctionList.findIndex(
-        (p) => p.id === tournRecord.id || (p.userId && tournRecord.userId && p.userId === tournRecord.userId)
-      );
-      if (aucIdx >= 0) {
-        auctionList[aucIdx] = { ...auctionList[aucIdx], ...tournRecord };
-      } else {
-        auctionList.push(tournRecord);
-      }
-      localStorage.setItem(`kapl_auction_players_${tId}`, JSON.stringify(auctionList));
-
-      // Ensure active player exists for live bidding
-      const activeId = localStorage.getItem(`kapl_auction_active_player_${tId}`);
-      if (!activeId || auctionList.length === 1) {
-        localStorage.setItem(`kapl_auction_active_player_${tId}`, tournRecord.id);
-      }
-    }
-
-    // 3. Dispatch window events for instantaneous in-tab reactiveness
-    // Dispatch for each tournament separately so filters work correctly
+    // 2. Dispatch window events for instantaneous in-tab reactiveness
     if (typeof window !== 'undefined') {
       const tournamentsToDispatch = playerRecord.tournamentId === 'all'
         ? ['kapl-3-mens', 'kapl-3-womens']
@@ -84,63 +43,35 @@ export async function syncPlayerToAuctionAndTournament(playerRecord: PlayerRecor
             detail: { player: dispatchRecord, tournamentId: tId },
           })
         );
-        window.dispatchEvent(
-          new CustomEvent('kapl-auction-local-update', {
-            detail: {
-              event: 'auction_player_added',
-              player: dispatchRecord,
-              tournamentId: tId,
-            },
-          })
-        );
       }
     }
 
-    // 4. Cross-tab synchronization via BroadcastChannel
+    // 3. Cross-tab synchronization via BroadcastChannel
     try {
       if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
         const tabChannel = new BroadcastChannel('kapl-shared-tab-channel');
         tabChannel.postMessage({
-          event: 'auction_player_added',
-          player: playerRecord,
-          tournamentId: 'all',
-        });
-
-        const aucTabChannel = new BroadcastChannel('kapl_auction_tab_sync');
-        aucTabChannel.postMessage({
-          event: 'auction_player_added',
+          event: 'player_added',
           player: playerRecord,
           tournamentId: 'all',
         });
 
         setTimeout(() => {
           tabChannel.close();
-          aucTabChannel.close();
         }, 1000);
       }
     } catch {}
 
-    // 5. Broadcast to Supabase channels for both Men's and Women's leagues
+    // 4. Broadcast to Supabase channels for both Men's and Women's leagues
     for (const tId of targetTournaments) {
       try {
         const tournRecord = { ...playerRecord, tournamentId: tId };
-        const auctionChannel = supabase.channel(`auction-room-${tId}`);
-        await auctionChannel.send({
-          type: 'broadcast',
-          event: 'auction_sync',
-          payload: {
-            event: 'auction_player_added',
-            player: tournRecord,
-            tournamentId: tId,
-          },
-        });
-
-        const dirChannel = supabase.channel(`player-dir-auction-sync-${tId}`);
+        const dirChannel = supabase.channel(`player-dir-sync-${tId}`);
         await dirChannel.send({
           type: 'broadcast',
-          event: 'auction_sync',
+          event: 'player_sync',
           payload: {
-            event: 'auction_player_added',
+            event: 'player_added',
             player: tournRecord,
             tournamentId: tId,
           },
@@ -153,7 +84,7 @@ export async function syncPlayerToAuctionAndTournament(playerRecord: PlayerRecor
       const globalChannel = supabase.channel('kapl-live-match-sync');
       await globalChannel.send({
         type: 'broadcast',
-        event: 'auction_player_added',
+        event: 'player_added',
         payload: {
           player: playerRecord,
           tournamentId: 'all',
@@ -161,7 +92,7 @@ export async function syncPlayerToAuctionAndTournament(playerRecord: PlayerRecor
       });
     } catch {}
   } catch (e) {
-    console.warn('Failed to sync player to auction and tournament:', e);
+    console.warn('Failed to sync player to tournament:', e);
   }
 }
 
@@ -571,7 +502,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
 
         saveToPlayerVault({ ...updatedRecord, email: user.email || '' });
-        syncPlayerToAuctionAndTournament(updatedRecord);
+        syncPlayerToTournament(updatedRecord);
       } catch (dbErr) {
         console.warn('Non-fatal error syncing player record with database:', dbErr);
       }
@@ -1149,8 +1080,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      // 3. Sync player to auction and directory across all roles and tabs
-      await syncPlayerToAuctionAndTournament(newPlayerRecord);
+      // 3. Sync player to directory across all roles and tabs
+      await syncPlayerToTournament(newPlayerRecord);
     }
 
     // Set state immediately - user is now 100% active and logged in

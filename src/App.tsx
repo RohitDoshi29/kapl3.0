@@ -19,7 +19,6 @@ const TournamentStructure = lazy(() => import("./pages/TournamentStructure"));
 const TeamStats = lazy(() => import("./pages/TeamStats"));
 const PlayersDirectory = lazy(() => import("./pages/PlayersDirectory"));
 const PlayerProfile = lazy(() => import("./pages/PlayerProfile"));
-const Auction = lazy(() => import("./pages/Auction"));
 const Auth = lazy(() => import("./pages/Auth"));
 const Profile = lazy(() => import("./pages/Profile"));
 const RegisterPlayer = lazy(() => import("./pages/RegisterPlayer"));
@@ -75,7 +74,6 @@ const App = () => (
                   <Route path="/" element={<Index />} />
                   <Route path="/players" element={<PlayersDirectory />} />
                   <Route path="/players/:id" element={<PlayerProfile />} />
-                  <Route path="/auction" element={<Auction />} />
                   <Route path="/points" element={<PointsTable />} />
                   <Route path="/bracket" element={<TournamentStructure />} />
                   <Route path="/stats" element={<TeamStats />} />

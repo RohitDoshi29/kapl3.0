@@ -10,7 +10,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { usePlayersDirectory, PlayerDirectoryItem } from '@/hooks/usePlayerStats';
 import { PlayerRole } from '@/lib/cricketTypes';
 import { ExportRegistrationsDialog } from '@/components/cricket/ExportRegistrationsDialog';
-const AddPlayerModal = lazy(() => import('@/components/auction/AddPlayerModal'));
+const AddPlayerModal = lazy(() => import('@/components/cricket/AddPlayerModal'));
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -28,11 +28,9 @@ import {
   Users,
   Trophy,
   Flame,
-  Coins,
   ArrowRight,
   LayoutGrid,
   List,
-  Sparkles,
   RotateCcw,
   Shield,
   Zap,
@@ -64,7 +62,7 @@ const ROLE_LABELS: Record<PlayerRole, { label: string; icon: string; badgeClass:
   },
 };
 
-type SortOption = 'name' | 'runs' | 'strikeRate' | 'wickets' | 'economy' | 'price' | 'matches';
+type SortOption = 'name' | 'runs' | 'strikeRate' | 'wickets' | 'economy' | 'matches';
 
 export default function PlayersDirectory() {
   const { activeTournamentId } = useTournament();
@@ -73,7 +71,6 @@ export default function PlayersDirectory() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRole, setSelectedRole] = useState<string>('all');
   const [selectedTeam, setSelectedTeam] = useState<string>('all');
-  const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [sortBy, setSortBy] = useState<SortOption>('runs');
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
 
@@ -102,14 +99,14 @@ export default function PlayersDirectory() {
   const summary = useMemo(() => {
     let totalRuns = 0;
     let totalWickets = 0;
-    let soldCount = 0;
+    let assignedCount = 0;
     let topScorer: PlayerDirectoryItem | null = null;
     let topWicketTaker: PlayerDirectoryItem | null = null;
 
     players.forEach(p => {
       totalRuns += p.runs;
       totalWickets += p.wickets;
-      if (p.auctionStatus === 'sold' || p.soldPrice) soldCount++;
+      if (p.teamId) assignedCount++;
 
       if (!topScorer || p.runs > topScorer.runs) {
         topScorer = p;
@@ -121,7 +118,7 @@ export default function PlayersDirectory() {
 
     return {
       totalPlayers: players.length,
-      soldCount,
+      assignedCount,
       totalRuns,
       totalWickets,
       topScorer: topScorer && (topScorer as PlayerDirectoryItem).runs > 0 ? topScorer : null,
@@ -156,13 +153,6 @@ export default function PlayersDirectory() {
           }
         }
 
-        // Auction status filter
-        if (selectedStatus !== 'all') {
-          if (selectedStatus === 'sold' && p.auctionStatus !== 'sold' && !p.soldPrice) return false;
-          if (selectedStatus === 'unsold' && p.auctionStatus !== 'unsold') return false;
-          if (selectedStatus === 'pending' && p.auctionStatus !== 'pending' && (p.auctionStatus === 'sold' || p.soldPrice)) return false;
-        }
-
         return true;
       })
       .sort((a, b) => {
@@ -181,24 +171,18 @@ export default function PlayersDirectory() {
             if (a.overs === 0) return 1;
             if (b.overs === 0) return -1;
             return a.economy - b.economy;
-          case 'price': {
-            const priceA = a.soldPrice || a.basePrice || 0;
-            const priceB = b.soldPrice || b.basePrice || 0;
-            return priceB - priceA;
-          }
           case 'matches':
             return b.matchesPlayed - a.matchesPlayed;
           default:
             return 0;
         }
       });
-  }, [players, searchQuery, selectedRole, selectedTeam, selectedStatus, sortBy]);
+  }, [players, searchQuery, selectedRole, selectedTeam, sortBy]);
 
   const resetFilters = () => {
     setSearchQuery('');
     setSelectedRole('all');
     setSelectedTeam('all');
-    setSelectedStatus('all');
     setSortBy('runs');
   };
 
@@ -206,7 +190,6 @@ export default function PlayersDirectory() {
     searchQuery.trim() !== '' ||
     selectedRole !== 'all' ||
     selectedTeam !== 'all' ||
-    selectedStatus !== 'all' ||
     sortBy !== 'runs';
 
   return (
@@ -233,7 +216,7 @@ export default function PlayersDirectory() {
               </h1>
             </div>
             <p className="text-xs md:text-sm text-muted-foreground mt-1">
-              Explore player rosters, career performance metrics, auction prices, and match records.
+              Explore player rosters, career performance metrics, squad assignments, and match records.
             </p>
           </div>
 
@@ -286,7 +269,7 @@ export default function PlayersDirectory() {
                   {summary.totalPlayers}
                 </p>
                 <p className="text-[10px] text-muted-foreground mt-0.5">
-                  {summary.soldCount} drafted in squads
+                  {summary.assignedCount} assigned to squads
                 </p>
               </div>
               <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
@@ -337,19 +320,19 @@ export default function PlayersDirectory() {
             <CardContent className="p-3 md:p-4 flex items-center justify-between">
               <div>
                 <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
-                  Squad Draft Rate
+                  Squad Allocation
                 </p>
                 <p className="text-xl md:text-2xl font-black text-primary mt-0.5">
                   {summary.totalPlayers > 0
-                    ? `${Math.round((summary.soldCount / summary.totalPlayers) * 100)}%`
+                    ? `${Math.round((summary.assignedCount / summary.totalPlayers) * 100)}%`
                     : '0%'}
                 </p>
                 <p className="text-[10px] text-muted-foreground mt-0.5">
-                  {summary.totalPlayers - summary.soldCount} available/free
+                  {summary.totalPlayers - summary.assignedCount} unassigned players
                 </p>
               </div>
               <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                <Coins className="w-5 h-5" />
+                <Shield className="w-5 h-5" />
               </div>
             </CardContent>
           </Card>
@@ -432,7 +415,6 @@ export default function PlayersDirectory() {
                 <SelectItem value="wickets">⚡ Most Wickets</SelectItem>
                 <SelectItem value="strikeRate">💥 Strike Rate</SelectItem>
                 <SelectItem value="economy">🎯 Best Economy</SelectItem>
-                <SelectItem value="price">💰 Auction Price</SelectItem>
                 <SelectItem value="matches">🏟️ Matches Played</SelectItem>
                 <SelectItem value="name">🔤 Name (A-Z)</SelectItem>
               </SelectContent>
@@ -480,44 +462,6 @@ export default function PlayersDirectory() {
                 </Button>
               )}
             </div>
-
-            {/* Auction Status Pills */}
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-medium mr-1 hidden sm:inline">Auction:</span>
-              <button
-                type="button"
-                onClick={() => setSelectedStatus(selectedStatus === 'sold' ? 'all' : 'sold')}
-                className={`px-2.5 py-1.5 min-h-[36px] rounded-lg text-[11px] font-medium transition-all touch-manipulation ${
-                  selectedStatus === 'sold'
-                    ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-                    : 'bg-muted/50 hover:bg-muted text-muted-foreground'
-                }`}
-              >
-                Sold
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedStatus(selectedStatus === 'unsold' ? 'all' : 'unsold')}
-                className={`px-2.5 py-1.5 min-h-[36px] rounded-lg text-[11px] font-medium transition-all touch-manipulation ${
-                  selectedStatus === 'unsold'
-                    ? 'bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/30'
-                    : 'bg-muted/50 hover:bg-muted text-muted-foreground'
-                }`}
-              >
-                Unsold
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedStatus(selectedStatus === 'pending' ? 'all' : 'pending')}
-                className={`px-2.5 py-1.5 min-h-[36px] rounded-lg text-[11px] font-medium transition-all touch-manipulation ${
-                  selectedStatus === 'pending'
-                    ? 'bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30'
-                    : 'bg-muted/50 hover:bg-muted text-muted-foreground'
-                }`}
-              >
-                Pending
-              </button>
-            </div>
           </div>
         </div>
 
@@ -550,8 +494,7 @@ export default function PlayersDirectory() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {filteredPlayers.map(player => {
               const roleMeta = ROLE_LABELS[player.role] || ROLE_LABELS.all_rounder;
-              const isSold = player.auctionStatus === 'sold' || Boolean(player.soldPrice);
-              const isUnsold = player.auctionStatus === 'unsold';
+              const isAssigned = Boolean(player.teamId);
 
               return (
                 <Link
@@ -560,7 +503,7 @@ export default function PlayersDirectory() {
                   className="group block transition-all"
                 >
                   <Card className="h-full overflow-hidden border border-white/[0.08] hover:border-amber-400/40 hover:shadow-xl hover:shadow-amber-500/10 transition-all duration-300 bg-card/85 backdrop-blur-md rounded-2xl group-hover:-translate-y-1">
-                    {/* Card Top: Avatar, Role & Auction Price */}
+                    {/* Card Top: Avatar, Role & Squad Status */}
                     <div className="p-4 pb-3">
                       <div className="flex items-start justify-between gap-3">
                         <div className="relative">
@@ -588,20 +531,16 @@ export default function PlayersDirectory() {
                           </span>
                         </div>
 
-                        {/* Auction Price / Status Pill & Admin Delete */}
+                        {/* Squad Status Pill & Admin Delete */}
                         <div className="flex flex-col items-end gap-1">
                           <div className="flex items-center gap-1.5">
-                            {isSold ? (
+                            {isAssigned ? (
                               <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[11px] font-bold px-2 py-0.5">
-                                Sold ₹{player.soldPrice ? player.soldPrice.toLocaleString() : player.basePrice}
-                              </Badge>
-                            ) : isUnsold ? (
-                              <Badge variant="outline" className="text-muted-foreground text-[10px] px-2 py-0.5">
-                                Unsold
+                                In Squad
                               </Badge>
                             ) : (
                               <Badge variant="secondary" className="text-[10px] text-muted-foreground px-2 py-0.5">
-                                Base ₹{player.basePrice}
+                                Registered
                               </Badge>
                             )}
 
@@ -613,7 +552,7 @@ export default function PlayersDirectory() {
                                 onClick={(e) => {
                                   e.preventDefault();
                                   e.stopPropagation();
-                                  if (window.confirm(`Permanently delete player "${player.name}" from tournament and auction?`)) {
+                                  if (window.confirm(`Permanently delete player "${player.name}" from tournament?`)) {
                                     deletePlayer(player.id);
                                     toast.success(`Player ${player.name} permanently deleted.`);
                                   }
@@ -750,7 +689,6 @@ export default function PlayersDirectory() {
                     <th className="py-3 px-3 sm:px-4">Player</th>
                     <th className="py-3 px-2 sm:px-3 hidden sm:table-cell">Role</th>
                     <th className="py-3 px-2 sm:px-3 hidden md:table-cell">Team</th>
-                    <th className="py-3 px-2 sm:px-3 text-right">Price</th>
                     <th className="py-3 px-2 sm:px-3 text-center hidden sm:table-cell">Mat</th>
                     <th className="py-3 px-2 sm:px-3 text-right">Runs</th>
                     <th className="py-3 px-2 sm:px-3 text-right hidden sm:table-cell">HS</th>
@@ -763,7 +701,6 @@ export default function PlayersDirectory() {
                 <tbody className="divide-y divide-border/60">
                   {filteredPlayers.map(player => {
                     const roleMeta = ROLE_LABELS[player.role] || ROLE_LABELS.all_rounder;
-                    const isSold = player.auctionStatus === 'sold' || Boolean(player.soldPrice);
 
                     return (
                       <tr
@@ -806,15 +743,6 @@ export default function PlayersDirectory() {
                             <span className="italic">Unassigned</span>
                           )}
                         </td>
-                        <td className="py-2.5 px-2 sm:px-3 text-right font-medium">
-                          {isSold ? (
-                            <span className="text-emerald-500 font-bold">
-                              ₹{player.soldPrice ? player.soldPrice.toLocaleString() : player.basePrice}
-                            </span>
-                          ) : (
-                            <span className="text-muted-foreground">₹{player.basePrice}</span>
-                          )}
-                        </td>
                         <td className="py-2.5 px-2 sm:px-3 text-center text-muted-foreground hidden sm:table-cell">
                           {player.matchesPlayed}
                         </td>
@@ -847,7 +775,7 @@ export default function PlayersDirectory() {
                                 size="sm"
                                 className="h-6 w-6 p-0 text-destructive/70 hover:text-destructive hover:bg-destructive/10"
                                 onClick={() => {
-                                  if (window.confirm(`Permanently delete player "${player.name}" from tournament and auction?`)) {
+                                  if (window.confirm(`Permanently delete player "${player.name}" from tournament?`)) {
                                     deletePlayer(player.id);
                                     toast.success(`Player ${player.name} permanently deleted.`);
                                   }

@@ -7,10 +7,6 @@ export type AuditAction =
   | 'PLAYER_DELETED'
   | 'TEAM_CREATED'
   | 'TEAM_UPDATED'
-  | 'PLAYER_SOLD'
-  | 'BID_PLACED'
-  | 'AUCTION_STARTED'
-  | 'AUCTION_ENDED'
   | 'ADMIN_LOGIN'
   | 'ADMIN_LOGOUT'
   | 'SETTINGS_CHANGED'
@@ -168,27 +164,6 @@ export const auditLogger = {
       action: 'PLAYER_DELETED',
       userId,
       details: { playerId, playerName },
-    }),
-
-  playerSold: (playerId: string, teamId: string, amount: number, userId?: string) =>
-    createAuditLog({
-      action: 'PLAYER_SOLD',
-      userId,
-      details: { playerId, teamId, amount },
-    }),
-
-  auctionStarted: (tournamentId: string, userId?: string) =>
-    createAuditLog({
-      action: 'AUCTION_STARTED',
-      userId,
-      details: { tournamentId },
-    }),
-
-  auctionEnded: (tournamentId: string, userId?: string) =>
-    createAuditLog({
-      action: 'AUCTION_ENDED',
-      userId,
-      details: { tournamentId },
     }),
 
   settingsChanged: (settingKey: string, oldValue: unknown, newValue: unknown, userId?: string) =>

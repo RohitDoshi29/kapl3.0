@@ -138,18 +138,18 @@ export function ExportRegistrationsDialog({
             </div>
             <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08] text-center">
               <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider block">
-                Pending Auction
+                Unassigned
               </span>
               <span className="text-2xl font-black text-emerald-400 mt-0.5 block">
-                {rows.filter((r) => r['Auction Status'] === 'PENDING').length}
+                {rows.filter((r) => r['Allocated Team'] === 'Unassigned').length}
               </span>
             </div>
             <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08] text-center col-span-2 sm:col-span-1">
               <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider block">
-                Sold to Squads
+                In Squads
               </span>
               <span className="text-2xl font-black text-purple-400 mt-0.5 block">
-                {rows.filter((r) => r['Auction Status'] === 'SOLD').length}
+                {rows.filter((r) => r['Allocated Team'] !== 'Unassigned').length}
               </span>
             </div>
           </div>
@@ -253,10 +253,7 @@ export function ExportRegistrationsDialog({
                       </div>
                       <div className="text-right shrink-0">
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 block mb-0.5">
-                          {r['Auction Status']}
-                        </span>
-                        <span className="text-[11px] font-mono text-muted-foreground">
-                          Base: ₹{r['Base Price (₹)']}
+                          {r['Allocated Team']}
                         </span>
                       </div>
                     </div>

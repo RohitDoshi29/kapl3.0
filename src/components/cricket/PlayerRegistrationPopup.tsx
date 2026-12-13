@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/contexts/AuthContext';
-import { Sparkles, Trophy, Flame, Gavel, UserPlus, ArrowRight, ShieldCheck, X } from 'lucide-react';
+import { Trophy, Users, UserPlus, ArrowRight, ShieldCheck, X } from 'lucide-react';
 
 interface PlayerRegistrationPopupProps {
   forceOpen?: boolean;
@@ -89,7 +89,7 @@ export function PlayerRegistrationPopup({ forceOpen, onClose }: PlayerRegistrati
                 Player Registration is OPEN!
               </DialogTitle>
               <DialogDescription className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                Step onto the pitch! Register now to enter the Mega Auction pool before bidding commences and claim your spot on tournament squads.
+                Step onto the pitch! Register now to create your official KAPL 3.0 player profile and claim your spot in the tournament directory.
               </DialogDescription>
             </div>
           </div>
@@ -100,11 +100,11 @@ export function PlayerRegistrationPopup({ forceOpen, onClose }: PlayerRegistrati
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08] hover:border-amber-500/30 transition-colors text-center sm:text-left space-y-1">
               <div className="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-300 flex items-center justify-center mx-auto sm:mx-0">
-                <Gavel className="w-4 h-4" />
+                <Users className="w-4 h-4" />
               </div>
-              <div className="text-xs font-bold text-foreground">Auction Pool</div>
+              <div className="text-xs font-bold text-foreground">Player Directory</div>
               <div className="text-[11px] text-muted-foreground leading-snug">
-                Enter the live bidding room to get drafted by team owners.
+                Join the verified KAPL 3.0 roster for franchise squads.
               </div>
             </div>
 

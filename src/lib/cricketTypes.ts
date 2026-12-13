@@ -21,7 +21,7 @@ export interface BowlerStats {
 }
 
 export type TournamentCategory = 'mens' | 'womens';
-export type TournamentStatus = 'upcoming' | 'auction' | 'live' | 'completed';
+export type TournamentStatus = 'upcoming' | 'live' | 'completed';
 
 export interface TournamentRules {
   max_overs: number;
@@ -72,7 +72,7 @@ export const DEFAULT_TOURNAMENTS: Tournament[] = [
 ];
 
 export type PlayerRole = 'batter' | 'bowler' | 'all_rounder' | 'wicket_keeper';
-export type AuctionStatus = 'pending' | 'bidding' | 'sold' | 'unsold';
+export type PlayerAssignmentStatus = 'pending' | 'sold' | 'unsold';
 
 export interface PlayerRecord {
   id: string;
@@ -86,7 +86,7 @@ export interface PlayerRecord {
   photoUrl?: string | null;
   basePrice: number;
   soldPrice?: number | null;
-  auctionStatus: AuctionStatus;
+  auctionStatus?: PlayerAssignmentStatus | 'bidding';
   jerseyNumber?: number | null;
   mobileNumber?: string | null;
   gender?: 'male' | 'female' | string;
@@ -95,25 +95,6 @@ export interface PlayerRecord {
   pastAchievements?: string;
   bio?: string;
   createdAt?: string;
-  updatedAt?: string;
-}
-
-export interface BidHistoryEntry {
-  teamId: string;
-  teamName: string;
-  amount: number;
-  timestamp: string;
-}
-
-export interface AuctionState {
-  id: string;
-  tournamentId: string;
-  currentPlayerId?: string | null;
-  currentBid: number;
-  highestBidderTeamId?: string | null;
-  bidHistory: BidHistoryEntry[];
-  status: 'idle' | 'bidding' | 'fair_warning' | 'sold' | 'unsold' | 'completed' | 'paused';
-  timerEndsAt?: string | null;
   updatedAt?: string;
 }
 
@@ -126,7 +107,7 @@ export interface Player {
   bowlingStyle?: string;
   basePrice?: number;
   soldPrice?: number | null;
-  auctionStatus?: AuctionStatus;
+  auctionStatus?: PlayerAssignmentStatus;
 }
 
 export interface Team {

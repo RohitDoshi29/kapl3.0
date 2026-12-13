@@ -47,7 +47,6 @@ const dbToTeam = (dbTeam: any): Team => {
     } catch {}
   }
   const isReset = !hasVaultPlayers && typeof window !== 'undefined' && (
-    localStorage.getItem(`kapl_auction_manually_reset_${tournamentId}`) === 'true' ||
     localStorage.getItem(`kapl_everything_reset_${tournamentId}`) === 'true' ||
     localStorage.getItem('kapl_all_players_cleared') === 'true'
   );
@@ -57,21 +56,6 @@ const dbToTeam = (dbTeam: any): Team => {
   } else {
     // Filter out legacy template dummy players like a1-p1
     teamPlayers = teamPlayers.filter((p: any) => p && !/^[ab][1-4]-/.test(p.id));
-
-    try {
-      const rawAuctionTeams = localStorage.getItem(`kapl_auction_teams_${tournamentId}`);
-      if (rawAuctionTeams) {
-        const parsed = JSON.parse(rawAuctionTeams);
-        const match = Array.isArray(parsed) ? parsed.find((t: any) => t.id === dbTeam.id) : null;
-        if (
-          match &&
-          Array.isArray(match.players) &&
-          !match.players.some((p: any) => /^[ab][1-4]-/.test(p.id))
-        ) {
-          teamPlayers = match.players;
-        }
-      }
-    } catch {}
   }
 
   const initialPurse = dbTeam.initial_purse ? Number(dbTeam.initial_purse) : 10000;
@@ -323,10 +307,6 @@ if (typeof window !== 'undefined') {
             localStorage.setItem('kapl_registered_players', JSON.stringify([]));
             for (const tid of ['kapl-3-mens', 'kapl-3-womens']) {
               localStorage.setItem(`kapl_everything_reset_${tid}`, 'true');
-              localStorage.removeItem(`kapl_auction_manually_reset_${tid}`);
-              localStorage.setItem(`kapl_auction_players_${tid}`, JSON.stringify([]));
-              localStorage.setItem(`kapl_auction_sales_${tid}`, JSON.stringify([]));
-              localStorage.removeItem(`kapl_auction_active_player_${tid}`);
               localStorage.removeItem(`kapl_local_match_state_${tid}`);
             }
             localStorage.removeItem('cricket_match_state');
@@ -347,9 +327,6 @@ if (typeof window !== 'undefined') {
 
           if (typeof window !== 'undefined') {
             window.dispatchEvent(new CustomEvent('kapl-teams-updated', { detail: allResetTeams }));
-            window.dispatchEvent(new CustomEvent('kapl-auction-local-update', {
-              detail: { event: 'auction_reset', players: [], teams: allResetTeams, currentPlayer: null },
-            }));
             window.dispatchEvent(new CustomEvent('kapl_player_added', {
               detail: { player: null, tournamentId: 'all' },
             }));
@@ -362,7 +339,7 @@ if (typeof window !== 'undefined') {
           return;
         }
 
-        if (event.data?.event === 'auction_player_removed' && event.data.playerId && typeof window !== 'undefined') {
+        if (event.data?.event === 'player_removed' && event.data.playerId && typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('kapl_player_removed', {
             detail: { playerId: event.data.playerId, tournamentId: event.data.tournamentId || 'all' },
           }));
@@ -563,10 +540,6 @@ function initSharedRealtimeChannel() {
           localStorage.setItem('kapl_registered_players', JSON.stringify([]));
           for (const tid of ['kapl-3-mens', 'kapl-3-womens']) {
             localStorage.setItem(`kapl_everything_reset_${tid}`, 'true');
-            localStorage.removeItem(`kapl_auction_manually_reset_${tid}`);
-            localStorage.setItem(`kapl_auction_players_${tid}`, JSON.stringify([]));
-            localStorage.setItem(`kapl_auction_sales_${tid}`, JSON.stringify([]));
-            localStorage.removeItem(`kapl_auction_active_player_${tid}`);
             localStorage.removeItem(`kapl_local_match_state_${tid}`);
           }
           localStorage.removeItem('cricket_match_state');
@@ -587,9 +560,6 @@ function initSharedRealtimeChannel() {
 
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('kapl-teams-updated', { detail: allResetTeams }));
-          window.dispatchEvent(new CustomEvent('kapl-auction-local-update', {
-            detail: { event: 'auction_reset', players: [], teams: allResetTeams, currentPlayer: null },
-          }));
           window.dispatchEvent(new CustomEvent('kapl_player_added', {
             detail: { player: null, tournamentId: 'all' },
           }));
@@ -598,7 +568,7 @@ function initSharedRealtimeChannel() {
     )
     .on(
       'broadcast',
-      { event: 'auction_player_added' },
+      { event: 'player_added' },
       (envelope) => {
         try {
           localStorage.removeItem('kapl_all_players_cleared');
@@ -615,7 +585,7 @@ function initSharedRealtimeChannel() {
     )
     .on(
       'broadcast',
-      { event: 'auction_player_removed' },
+      { event: 'player_removed' },
       (envelope) => {
         if (envelope?.payload?.playerId && typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('kapl_player_removed', {
@@ -723,72 +693,9 @@ function initSharedRealtimeChannel() {
   return sharedRealtimeChannel;
 }
 
-const sharedAuctionSyncChannels: Record<string, any> = {};
-
-function initSharedAuctionSyncChannels() {
-  const tournaments = ['kapl-3-mens', 'kapl-3-womens'];
-  tournaments.forEach(tId => {
-    if (sharedAuctionSyncChannels[tId]) return;
-
-    sharedAuctionSyncChannels[tId] = supabase
-      .channel(`auction-room-${tId}`, {
-        config: { broadcast: { self: true } }
-      })
-      .on('broadcast', { event: 'auction_sync' }, (envelope) => {
-        const payload = envelope?.payload;
-        if (!payload) return;
-        const event = payload.event;
-
-        if (event === 'auction_auto_completed' && Array.isArray(payload.teams)) {
-          globalTeamsListeners.forEach(l => l(payload.teams));
-          try {
-            localStorage.setItem('kapl_teams', JSON.stringify(payload.teams));
-            localStorage.setItem(`kapl_auction_teams_${tId}`, JSON.stringify(payload.teams));
-            localStorage.removeItem(`kapl_auction_manually_reset_${tId}`);
-          } catch {}
-        } else if (event === 'auction_reset' && Array.isArray(payload.teams)) {
-          globalTeamsListeners.forEach(l => l(payload.teams));
-          try {
-            localStorage.setItem('kapl_teams', JSON.stringify(payload.teams));
-            localStorage.setItem(`kapl_auction_teams_${tId}`, JSON.stringify(payload.teams));
-          } catch {}
-        } else if (event === 'auction_sold' && payload.targetTeamId) {
-          const log = payload.log;
-          const raw = localStorage.getItem(`kapl_auction_teams_${tId}`) || localStorage.getItem('kapl_teams');
-          if (raw) {
-            try {
-              const currentTeams: Team[] = JSON.parse(raw);
-              const updated = currentTeams.map(t => {
-                if (t.id === payload.targetTeamId) {
-                  const currentSquad = t.players || [];
-                  const updatedSquad = [
-                    ...currentSquad.filter((p: any) => p.id !== payload.targetPlayerId),
-                    { id: payload.targetPlayerId, name: log?.playerName, role: log?.playerRole, soldPrice: payload.soldPrice }
-                  ];
-                  return {
-                    ...t,
-                    remainingPurse: payload.newRemainingPurse ?? Math.max(0, (t.remainingPurse ?? 10000) - (payload.soldPrice || 0)),
-                    players: updatedSquad,
-                    playerCount: updatedSquad.length,
-                  };
-                }
-                return t;
-              });
-              globalTeamsListeners.forEach(l => l(updated));
-              localStorage.setItem('kapl_teams', JSON.stringify(updated));
-              localStorage.setItem(`kapl_auction_teams_${tId}`, JSON.stringify(updated));
-            } catch {}
-          }
-        }
-      })
-      .subscribe();
-  });
-}
-
 // Eager initialization at module load time for instantaneous WebSocket connection
 if (typeof window !== 'undefined') {
   initSharedRealtimeChannel();
-  initSharedAuctionSyncChannels();
 }
 
 // ============================================================================
@@ -906,7 +813,6 @@ export function useCricketStore(targetTournamentId?: string) {
         } catch {}
       }
       const isReset = !hasVault && typeof window !== 'undefined' && (
-        localStorage.getItem('kapl_auction_manually_reset_kapl-3-mens') === 'true' ||
         localStorage.getItem('kapl_everything_reset_kapl-3-mens') === 'true' ||
         localStorage.getItem('kapl_all_players_cleared') === 'true'
       );
@@ -918,13 +824,6 @@ export function useCricketStore(targetTournamentId?: string) {
           remainingPurse: 10000,
           initialPurse: 10000,
         }));
-      }
-      const rawMens = localStorage.getItem('kapl_auction_teams_kapl-3-mens');
-      if (rawMens) {
-        const parsed = JSON.parse(rawMens);
-        if (parsed.length > 0) {
-          return [...parsed, ...DEFAULT_WOMENS_TEAMS];
-        }
       }
       const rawTeams = localStorage.getItem('kapl_teams');
       if (rawTeams) {
@@ -1127,7 +1026,7 @@ export function useCricketStore(targetTournamentId?: string) {
         } catch (err) {}
       }
 
-      if ((e.key === 'kapl_teams' || e.key === `kapl_auction_teams_${effectiveTournamentId}`) && e.newValue) {
+      if (e.key === 'kapl_teams' && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue);
           if (Array.isArray(parsed) && parsed.length > 0) {
@@ -1373,35 +1272,11 @@ export function useCricketStore(targetTournamentId?: string) {
     // 1. Update localStorage
     try {
       localStorage.setItem('kapl_teams', JSON.stringify(newTeams));
-      localStorage.setItem(`kapl_auction_teams_${tid}`, JSON.stringify(newTeams.filter((t) => (t.tournamentId || 'kapl-3-mens') === tid)));
-
-      // Revert player to pending in kapl_auction_players_${tid}
-      const rawAuc = localStorage.getItem(`kapl_auction_players_${tid}`);
-      if (rawAuc) {
-        const parsed = JSON.parse(rawAuc);
-        if (Array.isArray(parsed)) {
-          const updatedAuc = parsed.map((p: any) =>
-            p.id === playerId ? { ...p, teamId: null, soldPrice: null, auctionStatus: 'pending' } : p
-          );
-          localStorage.setItem(`kapl_auction_players_${tid}`, JSON.stringify(updatedAuc));
-        }
-      }
     } catch {}
 
     // 2. Dispatch window events for local reactive updates
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('kapl-teams-updated', { detail: newTeams }));
-      window.dispatchEvent(
-        new CustomEvent('kapl-auction-local-update', {
-          detail: {
-            event: 'auction_revert',
-            targetPlayerId: playerId,
-            targetTeamId: teamId,
-            refundPrice: refund,
-            tournamentId: tid,
-          },
-        })
-      );
     }
 
     // 3. Cross-tab BroadcastChannels
@@ -1420,53 +1295,16 @@ export function useCricketStore(targetTournamentId?: string) {
       try {
         const crossTab = new BroadcastChannel('kapl-shared-tab-channel');
         crossTab.postMessage({
-          event: 'auction_revert',
+          type: 'team_player_removed',
           targetPlayerId: playerId,
           targetTeamId: teamId,
-          refundPrice: refund,
           tournamentId: tid,
         });
-        const aucTab = new BroadcastChannel('kapl_auction_tab_sync');
-        aucTab.postMessage({
-          event: 'auction_revert',
-          targetPlayerId: playerId,
-          targetTeamId: teamId,
-          refundPrice: refund,
-          tournamentId: tid,
-        });
+        crossTab.close();
       } catch {}
     }
 
-    // 4. Supabase broadcast to all roles
-    try {
-      const channel = supabase.channel(`auction-room-${tid}`);
-      await channel.send({
-        type: 'broadcast',
-        event: 'auction_sync',
-        payload: {
-          event: 'auction_revert',
-          targetPlayerId: playerId,
-          targetTeamId: teamId,
-          refundPrice: refund,
-          tournamentId: tid,
-        },
-      });
-
-      const dirChannel = supabase.channel(`player-dir-auction-sync-${tid}`);
-      await dirChannel.send({
-        type: 'broadcast',
-        event: 'auction_sync',
-        payload: {
-          event: 'auction_revert',
-          targetPlayerId: playerId,
-          targetTeamId: teamId,
-          refundPrice: refund,
-          tournamentId: tid,
-        },
-      });
-    } catch {}
-
-    // 5. Remote Database sync
+    // 4. Remote Database sync
     try {
       await supabase
         .from('teams')
@@ -3097,19 +2935,6 @@ export function useCricketStore(targetTournamentId?: string) {
 
       tournamentIds.forEach((tid) => {
         localStorage.setItem(`kapl_everything_reset_${tid}`, 'true');
-        localStorage.removeItem(`kapl_auction_manually_reset_${tid}`);
-        localStorage.setItem(`kapl_auction_players_${tid}`, JSON.stringify([]));
-        localStorage.setItem(`kapl_auction_sales_${tid}`, JSON.stringify([]));
-        localStorage.removeItem(`kapl_auction_active_player_${tid}`);
-
-        const tidTeams = (tid === 'kapl-3-womens' ? DEFAULT_WOMENS_TEAMS : DEFAULT_TEAMS).map((t) => ({
-          ...t,
-          players: [],
-          playerCount: 0,
-          remainingPurse: 10000,
-          initialPurse: 10000,
-        }));
-        localStorage.setItem(`kapl_auction_teams_${tid}`, JSON.stringify(tidTeams));
         localStorage.removeItem(`kapl_local_match_state_${tid}`);
       });
 
@@ -3129,51 +2954,11 @@ export function useCricketStore(targetTournamentId?: string) {
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('kapl-teams-updated', { detail: resetTeams }));
       window.dispatchEvent(
-        new CustomEvent('kapl-auction-local-update', {
-          detail: { event: 'auction_reset', players: [], teams: resetTeams, currentPlayer: null },
-        })
-      );
-      window.dispatchEvent(
         new CustomEvent('kapl_player_added', {
           detail: { player: null, tournamentId: 'all' },
         })
       );
     }
-
-    tournamentIds.forEach((tid) => {
-      try {
-        const channel = supabase.channel(`auction-room-${tid}`);
-        channel.send({
-          type: 'broadcast',
-          event: 'auction_sync',
-          payload: {
-            event: 'auction_reset',
-            players: [],
-            teams: (tid === 'kapl-3-womens' ? DEFAULT_WOMENS_TEAMS : DEFAULT_TEAMS).map((t) => ({
-              ...t,
-              players: [],
-              playerCount: 0,
-              remainingPurse: 10000,
-            })),
-            currentPlayer: null,
-            tournamentId: tid,
-          },
-        });
-      } catch {}
-
-      try {
-        const syncChannel = supabase.channel(`player-dir-auction-sync-${tid}`);
-        syncChannel.send({
-          type: 'broadcast',
-          event: 'auction_sync',
-          payload: {
-            event: 'auction_reset',
-            players: [],
-            tournamentId: tid,
-          },
-        });
-      } catch {}
-    });
 
     // Global Live Match sync channel for instantaneous cross-device viewer/role synchronization
     const liveMatchChannel = initSharedRealtimeChannel();
@@ -3201,24 +2986,11 @@ export function useCricketStore(targetTournamentId?: string) {
         const crossTab = new BroadcastChannel('kapl-shared-tab-channel');
         crossTab.postMessage({
           type: 'system_reset_all_players',
-          event: 'auction_reset',
           players: [],
           teams: resetTeams,
           timestamp: Date.now(),
         });
         crossTab.close();
-      } catch {}
-
-      try {
-        const aucTab = new BroadcastChannel('kapl_auction_tab_sync');
-        aucTab.postMessage({
-          event: 'auction_reset',
-          players: [],
-          teams: resetTeams,
-          currentPlayer: null,
-          timestamp: Date.now(),
-        });
-        aucTab.close();
       } catch {}
     }
 
@@ -3243,13 +3015,6 @@ export function useCricketStore(targetTournamentId?: string) {
       await supabase.from('players').delete().neq('id', '');
     } catch (e) {
       console.warn('DB delete players fallback exception:', e);
-    }
-
-    try {
-      await supabase.from('auction_state').delete().neq('id', '');
-      await supabase.from('auction_bids').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-    } catch (e) {
-      console.warn('DB clear auction fallback exception:', e);
     }
 
     for (const defaultTeam of resetTeams) {

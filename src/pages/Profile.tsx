@@ -51,7 +51,6 @@ import {
   Crown,
   Star,
   Check,
-  Gavel,
   LogIn,
   UserPlus,
   Eye,
@@ -621,17 +620,6 @@ export default function Profile() {
                 <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end border-t md:border-t-0 pt-3 md:pt-0">
                   <div className="text-left md:text-right">
                     <span className="text-[10px] text-muted-foreground uppercase font-bold block">
-                      Team Wallet (Purse Left)
-                    </span>
-                    <span className="font-mono font-black text-base md:text-lg text-primary">
-                      ₹{(userTeam.team.remainingPurse ?? 10000).toLocaleString('en-IN')}
-                    </span>
-                  </div>
-
-                  <div className="h-8 w-px bg-border hidden md:block" />
-
-                  <div className="text-left md:text-right">
-                    <span className="text-[10px] text-muted-foreground uppercase font-bold block">
                       Squad Size
                     </span>
                     <span className="font-mono font-black text-base md:text-lg text-foreground">
@@ -648,7 +636,7 @@ export default function Profile() {
                 <Sparkles className="w-3.5 h-3.5 text-primary shrink-0" />
                 <span>
                   {userRole === 'owner' || userTeam?.relationship === 'Owner' || userTeam?.relationship === 'Owner & Captain'
-                    ? 'You have official franchise bidding rights in the Auction Spotlight Stage and oversight of the team purse.'
+                    ? 'You have official franchise owner oversight for your team roster, leadership, and match lineups.'
                     : userRole === 'captain' || userTeam?.relationship === 'Captain'
                     ? 'You are designated to lead team tactics, match toss, and Playing XI selection.'
                     : userRole === 'admin' || userRole === 'co_admin'
@@ -660,9 +648,9 @@ export default function Profile() {
               <div className="flex items-center gap-2 shrink-0">
                 {(userRole === 'owner' || userTeam?.relationship === 'Owner' || userTeam?.relationship === 'Owner & Captain') && (
                   <Button asChild size="sm" className="h-9 text-xs font-bold gap-1.5 bg-gradient-to-r from-amber-500 to-primary text-primary-foreground shadow-sm hover:opacity-95">
-                    <Link to="/auction">
-                      <Gavel className="w-3.5 h-3.5" />
-                      Auction Spotlight Stage & Wallet
+                    <Link to="/players">
+                      <Users className="w-3.5 h-3.5" />
+                      View Players Directory
                       <ArrowRight className="w-3.5 h-3.5 ml-0.5" />
                     </Link>
                   </Button>
@@ -1043,15 +1031,15 @@ export default function Profile() {
                       <Users className="w-6 h-6" />
                     </div>
                     <div className="max-w-md mx-auto">
-                      <h3 className="text-base font-bold text-foreground">Free Agent / Not Yet Drafted</h3>
+                      <h3 className="text-base font-bold text-foreground">Free Agent / Unassigned</h3>
                       <p className="text-xs text-muted-foreground mt-1">
-                        You are currently in the open player pool for {currentTournament?.name || "KAPL 3.0"}. During the live auction, team owners will place bids to draft you into their franchises!
+                        You are registered in the official player directory for {currentTournament?.name || "KAPL 3.0"} and ready to be added to a team squad!
                       </p>
                     </div>
                     <Button asChild size="sm" className="gap-2 font-bold text-xs">
-                      <Link to="/auction">
-                        <Gavel className="w-3.5 h-3.5" />
-                        Visit Live Auction Stage
+                      <Link to="/players">
+                        <Users className="w-3.5 h-3.5" />
+                        Browse Players Directory
                       </Link>
                     </Button>
                   </div>
