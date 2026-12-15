@@ -27,7 +27,7 @@ import { toast } from 'sonner';
 import { Undo2, RefreshCw, Flag, PlayCircle, Target, User, ArrowLeftRight, History, Eye, RotateCcw, Wifi, WifiOff, Zap, ShieldAlert, Trash2, Trophy, Award } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Match, Ball, DismissalType, DEFAULT_TEAMS, DEFAULT_WOMENS_TEAMS } from '@/lib/cricketTypes';
-import { MATCH_CONSTANTS } from '@/lib/matchConstants';
+import { MATCH_CONSTANTS, getMaxWicketsForPlayingCount } from '@/lib/matchConstants';
 import MatchHistoryDetails from './MatchHistoryDetails';
 import { CricketAnimation, useCricketAnimation } from '@/components/cricket/CricketAnimations';
 import { OverTable } from '@/components/cricket/OverTable';
@@ -119,17 +119,18 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
   const target = match?.currentInnings === 2 && match.innings1 ? match.innings1.runs + 1 : null;
   const runsNeeded = target && currentInnings ? target - currentInnings.runs : null;
 
+  // Get playing players for selection (max 8 per side)
+  const battingPlayingPlayers = battingTeam ? getPlayingPlayers(battingTeam.id) : [];
+  const bowlingPlayingPlayers = bowlingTeam ? getPlayingPlayers(bowlingTeam.id) : [];
+  const battingMaxWickets = getMaxWicketsForPlayingCount(battingPlayingPlayers.length);
+
   // Check limits
   const isInningsComplete = currentInnings && (
-    currentInnings.wickets >= MATCH_CONSTANTS.MAX_WICKETS ||
+    currentInnings.wickets >= battingMaxWickets ||
     currentInnings.currentOver >= MATCH_CONSTANTS.MAX_OVERS
   );
 
-  // Get playing players for selection
-  const battingPlayingPlayers = battingTeam ? getPlayingPlayers(battingTeam.id) : [];
-  const bowlingPlayingPlayers = bowlingTeam ? getPlayingPlayers(bowlingTeam.id) : [];
-
-  // Filter players to only show playing 7
+  // Filter players to only show active playing squad (max 8)
   const getFilteredPlayers = (team: typeof battingTeam, playerIds: string[]) => {
     if (!team) return [];
     if (playerIds.length === 0) return team.players; // Fallback to all players
@@ -281,7 +282,7 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
   const isSecondInnings = match?.currentInnings === 2;
   const targetRuns = isSecondInnings && match?.innings1 ? match.innings1.runs + 1 : null;
   const isTargetReached = Boolean(isSecondInnings && targetRuns !== null && currentInnings && currentInnings.runs >= targetRuns);
-  const isAllOut = Boolean(currentInnings && currentInnings.wickets >= MATCH_CONSTANTS.MAX_WICKETS);
+  const isAllOut = Boolean(currentInnings && currentInnings.wickets >= battingMaxWickets);
   const isOversCompleted = Boolean(currentInnings && currentInnings.currentOver >= MATCH_CONSTANTS.MAX_OVERS);
   const isInningsCompleted = isTargetReached || isAllOut || isOversCompleted;
   const isScoringDisabled = !currentInnings?.currentBatsmanId || !currentInnings?.currentBowlerId || isInningsCompleted;
@@ -291,13 +292,16 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
   const nonStriker = (battingTeam?.players || []).find(p => p.id === currentInnings?.nonStrikerBatsmanId);
   const currentBowler = (bowlingTeam?.players || []).find(p => p.id === currentInnings?.currentBowlerId);
 
-  // Get available players for selection (not out batsmen)
-  const availableBatsmen = (battingTeam?.players || []).filter(p => {
+  const activeBattingPlayers = getFilteredPlayers(battingTeam, battingPlayingPlayers);
+  const activeBowlingPlayers = getFilteredPlayers(bowlingTeam, bowlingPlayingPlayers);
+
+  // Get available players for selection (not out batsmen within playing squad)
+  const availableBatsmen = activeBattingPlayers.filter(p => {
     const stats = currentInnings?.batterStats[p.id];
     return !stats?.isOut && p.id !== currentInnings?.currentBatsmanId && p.id !== currentInnings?.nonStrikerBatsmanId;
   });
 
-  const availableBowlers = bowlingTeam?.players || [];
+  const availableBowlers = activeBowlingPlayers;
 
   // Show Super Over Scorer if match is in super_over status
   if (match?.status === 'super_over') {
@@ -539,7 +543,7 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
             <div className="flex items-center gap-2">
               <TeamBadge team={battingTeam} size="md" />
               <Badge variant="outline" className="text-xs">
-                {MATCH_CONSTANTS.MAX_OVERS} ov | {MATCH_CONSTANTS.MAX_WICKETS} wkts
+                {MATCH_CONSTANTS.MAX_OVERS} ov | {battingMaxWickets} wkts
               </Badge>
             </div>
             <div className="text-right">
@@ -1320,7 +1324,7 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
         striker={currentBatsman}
         nonStriker={nonStriker}
         bowler={currentBowler}
-        bowlingTeamPlayers={bowlingTeam.players}
+        bowlingTeamPlayers={activeBowlingPlayers}
         availableNextBatsmen={availableBatsmen}
         isFreeHit={Boolean(currentInnings?.isFreeHit)}
         onConfirm={handleDismissalConfirm}
@@ -1332,7 +1336,7 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
         overNumber={currentInnings.currentOver}
         totalRuns={currentInnings.runs}
         totalWickets={currentInnings.wickets}
-        bowlingTeamPlayers={bowlingTeam.players}
+        bowlingTeamPlayers={activeBowlingPlayers}
         bowlerStats={currentInnings.bowlerStats}
         lastBowlerId={(match as any).lastOverBowlerId || (currentInnings.overs.length > 1 ? currentInnings.overs[currentInnings.overs.length - 2]?.bowlerId : null)}
         onSelectNextBowler={handleNextBowlerSelect}

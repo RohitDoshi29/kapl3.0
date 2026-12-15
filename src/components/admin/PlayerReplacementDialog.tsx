@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/select';
 import { UserMinus, UserPlus } from 'lucide-react';
 import { Team, Innings } from '@/lib/cricketTypes';
+import { MATCH_CONSTANTS } from '@/lib/matchConstants';
 
 interface PlayerReplacementDialogProps {
   battingTeam: Team;
@@ -44,7 +45,7 @@ export function PlayerReplacementDialog({
   const activeTeam = selectedTeam === 'batting' ? battingTeam : bowlingTeam;
   const playingPlayerIds = selectedTeam === 'batting' ? battingPlayingPlayers : bowlingPlayingPlayers;
   
-  // Get the 7 playing players for the selected team
+  // Get the active playing players (up to max 8) for the selected team
   const getPlayingPlayers = () => {
     if (playingPlayerIds.length === 0) return activeTeam.players; // Fallback
     return activeTeam.players.filter(p => playingPlayerIds.includes(p.id));
@@ -70,14 +71,14 @@ export function PlayerReplacementDialog({
     }
   };
 
-  // Get replacement options (players from the 7 who are not currently active)
+  // Get replacement options (active playing players not currently on field)
   const getReplacementOptions = () => {
     const playing = getPlayingPlayers();
     const activePlayers = getActivePlayers();
     const activeIds = activePlayers.map(p => p.id);
     
     if (selectedTeam === 'batting') {
-      // Players from the 7 who haven't batted yet or are out
+      // Playing players who haven't batted yet or are out
       return playing.filter(p => {
         const stats = currentInnings.batterStats[p.id];
         const isActive = activeIds.includes(p.id);
@@ -85,7 +86,7 @@ export function PlayerReplacementDialog({
         return !isActive && (!stats || stats.isOut);
       });
     } else {
-      // Any bowler from the 7 not currently bowling
+      // Any playing bowler not currently bowling
       return playing.filter(p => 
         !activeIds.includes(p.id)
       );
@@ -116,7 +117,7 @@ export function PlayerReplacementDialog({
         <DialogHeader>
           <DialogTitle>Replace Player</DialogTitle>
           <DialogDescription>
-            Replace a player who has retired or is injured with another player from the playing 7.
+            Replace a player who has retired or is injured with another player from the active playing squad (max {MATCH_CONSTANTS.PLAYING_PLAYERS}).
           </DialogDescription>
         </DialogHeader>
 

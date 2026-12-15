@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { cloudflare } from '@/integrations/cloudflare/client';
 import { Team, Match, MatchState, TeamStats, DEFAULT_TEAMS, DEFAULT_WOMENS_TEAMS, Ball, Over, Player, Innings, MatchType, SuperOver, DismissalType, WicketDetails, PlayerOfTheMatchData } from '@/lib/cricketTypes';
 import { getStoredFixtures, saveStoredFixtures } from '@/lib/fixturesData';
-import { MATCH_CONSTANTS } from '@/lib/matchConstants';
+import { MATCH_CONSTANTS, getMaxWicketsForPlayingCount } from '@/lib/matchConstants';
 import type { Json } from '@/integrations/cloudflare/types';
 import { toast } from 'sonner';
 
@@ -1543,8 +1543,13 @@ export function useCricketStore(targetTournamentId?: string) {
       return;
     }
 
+    const activeTeamMaxWickets = getMaxWicketsForPlayingCount(
+      playingPlayers[innings.battingTeamId]?.length ??
+      (match as any).playingPlayers?.[innings.battingTeamId]?.length
+    );
+
     // Check wicket limit
-    if (innings.wickets >= MATCH_CONSTANTS.MAX_WICKETS) {
+    if (innings.wickets >= activeTeamMaxWickets) {
       toast.error('All wickets down! Please switch innings or end match.');
       return;
     }
@@ -1733,7 +1738,12 @@ export function useCricketStore(targetTournamentId?: string) {
     const currentOverIndex = overs.length - 1;
     const currentOver = { ...overs[currentOverIndex], balls: [...overs[currentOverIndex].balls] };
 
-    if (innings.wickets >= MATCH_CONSTANTS.MAX_WICKETS) {
+    const activeTeamMaxWickets = getMaxWicketsForPlayingCount(
+      playingPlayers[innings.battingTeamId]?.length ??
+      (match as any).playingPlayers?.[innings.battingTeamId]?.length
+    );
+
+    if (innings.wickets >= activeTeamMaxWickets) {
       toast.error('Maximum wickets reached for this innings');
       return;
     }
@@ -2809,10 +2819,11 @@ export function useCricketStore(targetTournamentId?: string) {
     };
 
     // Helper to calculate overs in decimal format (with ICC all-out rule)
-    const getOversDecimal = (innings: Innings | null) => {
+    const getOversDecimal = (innings: Innings | null, matchObj: any) => {
       if (!innings) return 0;
-      // ICC Rule: If a team is all out, their overs faced are counted as the full innings quota (7.0 overs)
-      if (innings.wickets >= MATCH_CONSTANTS.MAX_WICKETS) {
+      const maxWkts = getMaxWicketsForPlayingCount(matchObj?.playingPlayers?.[innings.battingTeamId]?.length);
+      // ICC Rule: If a team is all out, their overs faced are counted as the full innings quota
+      if (innings.wickets >= maxWkts) {
         return MATCH_CONSTANTS.MAX_OVERS;
       }
       return innings.currentOver + (innings.currentBall / 6);
@@ -2836,14 +2847,14 @@ export function useCricketStore(targetTournamentId?: string) {
         // Team 1 batting stats from innings1, bowling stats from innings2
         const team1Batting = countBoundaries(innings1);
         const team1Bowling = countWickets(innings2);
-        const team1OversPlayed = getOversDecimal(innings1);
-        const team1OversBowled = getOversDecimal(innings2);
+        const team1OversPlayed = getOversDecimal(innings1, match);
+        const team1OversBowled = getOversDecimal(innings2, match);
         
         // Team 2 batting stats from innings2, bowling stats from innings1
         const team2Batting = countBoundaries(innings2);
         const team2Bowling = countWickets(innings1);
-        const team2OversPlayed = getOversDecimal(innings2);
-        const team2OversBowled = getOversDecimal(innings1);
+        const team2OversPlayed = getOversDecimal(innings2, match);
+        const team2OversBowled = getOversDecimal(innings1, match);
         
         if (team1Stats) {
           team1Stats.matchesPlayed += 1;

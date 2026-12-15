@@ -2,7 +2,7 @@ import { Team, Innings, Match } from '@/lib/cricketTypes';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Target, TrendingUp, User, CircleDot, Trophy, Users } from 'lucide-react';
-import { MATCH_CONSTANTS } from '@/lib/matchConstants';
+import { MATCH_CONSTANTS, getMaxWicketsForPlayingCount } from '@/lib/matchConstants';
 import { cn } from '@/lib/utils';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { WhatsAppMatchCardModal } from './WhatsAppMatchCardModal';
@@ -27,7 +27,8 @@ export function LiveMatchInfo({ match, battingTeam, bowlingTeam, currentInnings,
   const runsNeeded = target ? target - currentInnings.runs : null;
   const ballsRemaining = (MATCH_CONSTANTS.MAX_OVERS * 6) - totalBalls;
   const requiredRunRate = runsNeeded && ballsRemaining > 0 ? (runsNeeded / ballsRemaining * 6).toFixed(2) : null;
-  const wicketsRemaining = MATCH_CONSTANTS.MAX_WICKETS - currentInnings.wickets;
+  const playingCountForInnings = (match as any).playingPlayers?.[currentInnings.battingTeamId]?.length;
+  const wicketsRemaining = getMaxWicketsForPlayingCount(playingCountForInnings) - currentInnings.wickets;
 
   // Get current batsmen
   const currentBatsman = (battingTeam?.players || []).find(p => p.id === currentInnings.currentBatsmanId);

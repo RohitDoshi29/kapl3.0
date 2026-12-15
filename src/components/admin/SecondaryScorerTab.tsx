@@ -68,7 +68,7 @@ export default function SecondaryScorerTab() {
   const battingPlayingPlayers = battingTeam ? getPlayingPlayers(battingTeam.id) : [];
   const bowlingPlayingPlayers = bowlingTeam ? getPlayingPlayers(bowlingTeam.id) : [];
 
-  // Filter players to only show playing 7
+  // Filter players to only show active playing squad (max 8)
   const getFilteredPlayers = (team: typeof battingTeam, playerIds: string[]) => {
     if (!team) return [];
     if (playerIds.length === 0) return team.players || []; // Fallback to all players

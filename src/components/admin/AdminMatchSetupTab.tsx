@@ -59,11 +59,28 @@ export default function AdminMatchSetupTab({
   const [knockoutTossWinner, setKnockoutTossWinner] = useState<'team1' | 'team2' | ''>('');
   const [knockoutTossDecision, setKnockoutTossDecision] = useState<'bat' | 'bowl' | ''>('');
   
-  // Playing 7 selection
+  // Playing squad selection (up to MAX 8 players)
   const [team1PlayingPlayers, setTeam1PlayingPlayers] = useState<string[]>([]);
   const [team2PlayingPlayers, setTeam2PlayingPlayers] = useState<string[]>([]);
   const [knockoutTeam1PlayingPlayers, setKnockoutTeam1PlayingPlayers] = useState<string[]>([]);
   const [knockoutTeam2PlayingPlayers, setKnockoutTeam2PlayingPlayers] = useState<string[]>([]);
+
+  const sliceDefaultPlayingPlayers = (id: string) =>
+    (getTeam(id)?.players || []).slice(0, MATCH_CONSTANTS.PLAYING_PLAYERS).map(p => p.id);
+
+  const isValidPlayingSquad = (count: number) =>
+    count >= MATCH_CONSTANTS.MIN_PLAYING_PLAYERS && count <= MATCH_CONSTANTS.PLAYING_PLAYERS;
+
+  const updatePlayingList = (prev: string[], playerId: string) => {
+    if (prev.includes(playerId)) {
+      return prev.filter(id => id !== playerId);
+    }
+    if (prev.length >= MATCH_CONSTANTS.PLAYING_PLAYERS) {
+      toast.error(`Maximum ${MATCH_CONSTANTS.PLAYING_PLAYERS} playing players allowed`);
+      return prev;
+    }
+    return [...prev, playerId];
+  };
 
   const groupTeams = getTeamsByGroup(selectedGroup, activeTournamentId);
   const tournamentTeams = teams.filter(t => (t.tournamentId || 'kapl-3-mens') === activeTournamentId);
@@ -124,65 +141,24 @@ export default function AdminMatchSetupTab({
     setTeam1Id(id);
     setTossWinner('');
     setTossDecision('');
-    setTeam1PlayingPlayers([]);
+    setTeam1PlayingPlayers(sliceDefaultPlayingPlayers(id));
   };
 
   const handleTeam2Change = (id: string) => {
     setTeam2Id(id);
     setTossWinner('');
     setTossDecision('');
-    setTeam2PlayingPlayers([]);
+    setTeam2PlayingPlayers(sliceDefaultPlayingPlayers(id));
   };
 
   const togglePlayer = (playerId: string, teamSide: 'team1' | 'team2', isKnockout: boolean) => {
+    const updater = (prev: string[]) => updatePlayingList(prev, playerId);
     if (isKnockout) {
-      if (teamSide === 'team1') {
-        setKnockoutTeam1PlayingPlayers(prev => {
-          if (prev.includes(playerId)) {
-            return prev.filter(id => id !== playerId);
-          }
-          if (prev.length >= MATCH_CONSTANTS.PLAYING_PLAYERS) {
-            toast.error(`Maximum ${MATCH_CONSTANTS.PLAYING_PLAYERS} players allowed`);
-            return prev;
-          }
-          return [...prev, playerId];
-        });
-      } else {
-        setKnockoutTeam2PlayingPlayers(prev => {
-          if (prev.includes(playerId)) {
-            return prev.filter(id => id !== playerId);
-          }
-          if (prev.length >= MATCH_CONSTANTS.PLAYING_PLAYERS) {
-            toast.error(`Maximum ${MATCH_CONSTANTS.PLAYING_PLAYERS} players allowed`);
-            return prev;
-          }
-          return [...prev, playerId];
-        });
-      }
+      if (teamSide === 'team1') setKnockoutTeam1PlayingPlayers(updater);
+      else setKnockoutTeam2PlayingPlayers(updater);
     } else {
-      if (teamSide === 'team1') {
-        setTeam1PlayingPlayers(prev => {
-          if (prev.includes(playerId)) {
-            return prev.filter(id => id !== playerId);
-          }
-          if (prev.length >= MATCH_CONSTANTS.PLAYING_PLAYERS) {
-            toast.error(`Maximum ${MATCH_CONSTANTS.PLAYING_PLAYERS} players allowed`);
-            return prev;
-          }
-          return [...prev, playerId];
-        });
-      } else {
-        setTeam2PlayingPlayers(prev => {
-          if (prev.includes(playerId)) {
-            return prev.filter(id => id !== playerId);
-          }
-          if (prev.length >= MATCH_CONSTANTS.PLAYING_PLAYERS) {
-            toast.error(`Maximum ${MATCH_CONSTANTS.PLAYING_PLAYERS} players allowed`);
-            return prev;
-          }
-          return [...prev, playerId];
-        });
-      }
+      if (teamSide === 'team1') setTeam1PlayingPlayers(updater);
+      else setTeam2PlayingPlayers(updater);
     }
   };
 
@@ -208,12 +184,12 @@ export default function AdminMatchSetupTab({
       toast.error('Please complete toss details');
       return;
     }
-    if (team1PlayingPlayers.length !== MATCH_CONSTANTS.PLAYING_PLAYERS) {
-      toast.error(`Please select exactly ${MATCH_CONSTANTS.PLAYING_PLAYERS} players for ${team1?.name}`);
+    if (!isValidPlayingSquad(team1PlayingPlayers.length)) {
+      toast.error(`Please select ${MATCH_CONSTANTS.MIN_PLAYING_PLAYERS} to ${MATCH_CONSTANTS.PLAYING_PLAYERS} playing players for ${team1?.name}`);
       return;
     }
-    if (team2PlayingPlayers.length !== MATCH_CONSTANTS.PLAYING_PLAYERS) {
-      toast.error(`Please select exactly ${MATCH_CONSTANTS.PLAYING_PLAYERS} players for ${team2?.name}`);
+    if (!isValidPlayingSquad(team2PlayingPlayers.length)) {
+      toast.error(`Please select ${MATCH_CONSTANTS.MIN_PLAYING_PLAYERS} to ${MATCH_CONSTANTS.PLAYING_PLAYERS} playing players for ${team2?.name}`);
       return;
     }
     const { battingTeamId, bowlingTeamId } = getBattingOrder(team1Id, team2Id, tossWinner, tossDecision);
@@ -241,12 +217,12 @@ export default function AdminMatchSetupTab({
       toast.error('Please complete toss details');
       return;
     }
-    if (knockoutTeam1PlayingPlayers.length !== MATCH_CONSTANTS.PLAYING_PLAYERS) {
-      toast.error(`Please select exactly ${MATCH_CONSTANTS.PLAYING_PLAYERS} players for ${knockoutTeam1?.name}`);
+    if (!isValidPlayingSquad(knockoutTeam1PlayingPlayers.length)) {
+      toast.error(`Please select ${MATCH_CONSTANTS.MIN_PLAYING_PLAYERS} to ${MATCH_CONSTANTS.PLAYING_PLAYERS} playing players for ${knockoutTeam1?.name}`);
       return;
     }
-    if (knockoutTeam2PlayingPlayers.length !== MATCH_CONSTANTS.PLAYING_PLAYERS) {
-      toast.error(`Please select exactly ${MATCH_CONSTANTS.PLAYING_PLAYERS} players for ${knockoutTeam2?.name}`);
+    if (!isValidPlayingSquad(knockoutTeam2PlayingPlayers.length)) {
+      toast.error(`Please select ${MATCH_CONSTANTS.MIN_PLAYING_PLAYERS} to ${MATCH_CONSTANTS.PLAYING_PLAYERS} playing players for ${knockoutTeam2?.name}`);
       return;
     }
     const { battingTeamId, bowlingTeamId } = getBattingOrder(knockoutTeam1Id, knockoutTeam2Id, knockoutTossWinner, knockoutTossDecision);
@@ -272,12 +248,17 @@ export default function AdminMatchSetupTab({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <UserCheck className="w-4 h-4" />
-            <Label className="text-sm font-medium">{team.name} - Playing {MATCH_CONSTANTS.PLAYING_PLAYERS}</Label>
+            <Label className="text-sm font-medium">{team.name} - Playing Squad (Max {MATCH_CONSTANTS.PLAYING_PLAYERS})</Label>
           </div>
-          <Badge variant={selectedPlayers.length === MATCH_CONSTANTS.PLAYING_PLAYERS ? "default" : "destructive"}>
-            {selectedPlayers.length}/{MATCH_CONSTANTS.PLAYING_PLAYERS}
+          <Badge variant={isValidPlayingSquad(selectedPlayers.length) ? "default" : "destructive"}>
+            {selectedPlayers.length}/{MATCH_CONSTANTS.PLAYING_PLAYERS} max
           </Badge>
         </div>
+        {team.players.length > MATCH_CONSTANTS.PLAYING_PLAYERS && (
+          <p className="text-xs text-muted-foreground">
+            Squad has {team.players.length} players — choose up to {MATCH_CONSTANTS.PLAYING_PLAYERS} playing players.
+          </p>
+        )}
         <div className="grid grid-cols-2 gap-2 mt-2">
           {team.players.map((player) => (
             <div key={player.id} className="flex items-center space-x-2">
@@ -577,8 +558,8 @@ export default function AdminMatchSetupTab({
                   team1Id === team2Id || 
                   !tossWinner || 
                   !tossDecision ||
-                  team1PlayingPlayers.length !== MATCH_CONSTANTS.PLAYING_PLAYERS ||
-                  team2PlayingPlayers.length !== MATCH_CONSTANTS.PLAYING_PLAYERS
+                  !isValidPlayingSquad(team1PlayingPlayers.length) ||
+                  !isValidPlayingSquad(team2PlayingPlayers.length)
                 }
               >
                 <PlayCircle className="w-5 h-5" />
@@ -621,7 +602,7 @@ export default function AdminMatchSetupTab({
               {/* Team 1 (from active tournament teams) */}
               <div className="space-y-2">
                 <Label>Team 1</Label>
-                <Select value={knockoutTeam1Id} onValueChange={(v) => { setKnockoutTeam1Id(v); setKnockoutTossWinner(''); setKnockoutTossDecision(''); setKnockoutTeam1PlayingPlayers([]); }}>
+                <Select value={knockoutTeam1Id} onValueChange={(v) => { setKnockoutTeam1Id(v); setKnockoutTossWinner(''); setKnockoutTossDecision(''); setKnockoutTeam1PlayingPlayers(sliceDefaultPlayingPlayers(v)); }}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select team" />
                   </SelectTrigger>
@@ -648,7 +629,7 @@ export default function AdminMatchSetupTab({
               {/* Team 2 */}
               <div className="space-y-2">
                 <Label>Team 2</Label>
-                <Select value={knockoutTeam2Id} onValueChange={(v) => { setKnockoutTeam2Id(v); setKnockoutTossWinner(''); setKnockoutTossDecision(''); setKnockoutTeam2PlayingPlayers([]); }}>
+                <Select value={knockoutTeam2Id} onValueChange={(v) => { setKnockoutTeam2Id(v); setKnockoutTossWinner(''); setKnockoutTossDecision(''); setKnockoutTeam2PlayingPlayers(sliceDefaultPlayingPlayers(v)); }}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select team" />
                   </SelectTrigger>
@@ -748,8 +729,8 @@ export default function AdminMatchSetupTab({
                   knockoutTeam1Id === knockoutTeam2Id || 
                   !knockoutTossWinner || 
                   !knockoutTossDecision ||
-                  knockoutTeam1PlayingPlayers.length !== MATCH_CONSTANTS.PLAYING_PLAYERS ||
-                  knockoutTeam2PlayingPlayers.length !== MATCH_CONSTANTS.PLAYING_PLAYERS
+                  !isValidPlayingSquad(knockoutTeam1PlayingPlayers.length) ||
+                  !isValidPlayingSquad(knockoutTeam2PlayingPlayers.length)
                 }
               >
                 <Trophy className="w-5 h-5" />
