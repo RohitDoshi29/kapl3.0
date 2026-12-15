@@ -8,12 +8,15 @@ export const CLOUDFLARE_API_URL = (
 
 const CF_SESSION_KEY = 'kapl_cf_session';
 const BACKEND_DB_MARKER_KEY = 'kapl_backend_db';
-const BACKEND_DB_MARKER_VAL = 'cloudflare:kapl-season3-db';
+const BACKEND_DB_MARKER_VAL = 'cloudflare:kapl-season3-db-v2';
 
 function clearLegacySupabaseCacheOnce() {
   if (typeof window === 'undefined') return;
   try {
-    if (localStorage.getItem(BACKEND_DB_MARKER_KEY) === BACKEND_DB_MARKER_VAL) return;
+    const prevMarker = localStorage.getItem(BACKEND_DB_MARKER_KEY);
+    if (prevMarker === BACKEND_DB_MARKER_VAL) return;
+
+    const isCloudflareUpgrade = Boolean(prevMarker && prevMarker.startsWith('cloudflare:'));
 
     const exactKeys = [
       'kapl_registered_players',
@@ -26,24 +29,23 @@ function clearLegacySupabaseCacheOnce() {
       'kapl_all_players_cleared',
       'kapl_everything_reset_kapl-3-mens',
       'kapl_everything_reset_kapl-3-womens',
-      'kapl_active_session',
-      'kapl_active_user',
-      'kapl_ground_override',
       'kapl_fixtures_kapl-3-mens',
       'kapl_fixtures_kapl-3-womens',
       'kapl_fixtures_customized_kapl-3-mens',
       'kapl_fixtures_customized_kapl-3-womens',
       'cricket_match_state',
-      CF_SESSION_KEY,
     ];
+    if (!isCloudflareUpgrade) {
+      exactKeys.push('kapl_active_session', 'kapl_active_user', 'kapl_ground_override', CF_SESSION_KEY);
+      sessionStorage.removeItem('kapl_ground_override');
+    }
     for (const k of exactKeys) {
       localStorage.removeItem(k);
     }
-    sessionStorage.removeItem('kapl_ground_override');
 
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const k = localStorage.key(i);
-      if (k && (k.startsWith('sb-') || k.startsWith('kapl_team_meta_') || k.startsWith('kapl_profile_'))) {
+      if (k && (k.startsWith('sb-') || k.startsWith('kapl_team_meta_') || (!isCloudflareUpgrade && k.startsWith('kapl_profile_')))) {
         localStorage.removeItem(k);
       }
     }

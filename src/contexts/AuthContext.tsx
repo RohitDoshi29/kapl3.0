@@ -532,19 +532,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           email: 'rohitdoshicolg@gmail.com',
           role: 'owner',
           title: 'Franchise Team Owner',
-          teamName: "Kapil's Warriors",
+          teamName: 'Team 1',
           teamId: 'a1',
           assignedBy: 'Rohit Doshi (Main Admin)',
           assignedAt: new Date().toISOString(),
         };
         localStorage.setItem('kapl_role_assignments', JSON.stringify(assignments));
-      }
-
-      const teamA1 = JSON.parse(localStorage.getItem('kapl_team_meta_a1') || '{}');
-      if (!teamA1.ownerEmail) {
-        teamA1.ownerName = 'Rohit Doshi';
-        teamA1.ownerEmail = 'rohitdoshicolg@gmail.com';
-        localStorage.setItem('kapl_team_meta_a1', JSON.stringify(teamA1));
       }
     } catch {}
   }, []);

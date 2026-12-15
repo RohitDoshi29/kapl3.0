@@ -301,24 +301,22 @@ const createDefaultPlayers = (teamId: string, count: number = 10): Player[] =>
   }));
 
 export const DEFAULT_TEAMS: Team[] = [
-  { id: 'a1', tournamentId: 'kapl-3-mens', name: 'Kapil\'s Warriors', group: 'A', logo: null, primaryColor: '0 84% 60%', players: [], playerCount: 0, remainingPurse: 10000, initialPurse: 10000, maxSquadSize: 10, ownerName: 'Rohit Doshi', ownerEmail: 'rohitdoshicolg@gmail.com' },
-  { id: 'a2', tournamentId: 'kapl-3-mens', name: 'Kapil Falcons', group: 'A', logo: null, primaryColor: '174 72% 40%', players: [], playerCount: 0, remainingPurse: 10000, initialPurse: 10000, maxSquadSize: 10 },
-  { id: 'a3', tournamentId: 'kapl-3-mens', name: 'Insta Paltans', group: 'A', logo: null, primaryColor: '267 84% 51%', players: [], playerCount: 0, remainingPurse: 10000, initialPurse: 10000, maxSquadSize: 10 },
-  { id: 'a4', tournamentId: 'kapl-3-mens', name: 'Kapil\'s Devils', group: 'A', logo: null, primaryColor: '222 47% 31%', players: [], playerCount: 0, remainingPurse: 10000, initialPurse: 10000, maxSquadSize: 10 },
+  { id: 'a1', tournamentId: 'kapl-3-mens', name: 'Team 1', group: 'A', logo: null, primaryColor: '0 84% 60%', players: [], playerCount: 0, remainingPurse: 7000, initialPurse: 7000, maxSquadSize: 10, ownerName: 'SMITA', captainName: 'Sandeep Nirmal' },
+  { id: 'a2', tournamentId: 'kapl-3-mens', name: 'Team 2', group: 'A', logo: null, primaryColor: '174 72% 40%', players: [], playerCount: 0, remainingPurse: 7000, initialPurse: 7000, maxSquadSize: 10, ownerName: 'YASHRAJ', captainName: 'Santosh Bhurke' },
+  { id: 'a3', tournamentId: 'kapl-3-mens', name: 'Team 3', group: 'A', logo: null, primaryColor: '267 84% 51%', players: [], playerCount: 0, remainingPurse: 7000, initialPurse: 7000, maxSquadSize: 10, ownerName: 'SWAPNIL', captainName: 'Mithil Bagal' },
+  { id: 'a4', tournamentId: 'kapl-3-mens', name: 'Team 4', group: 'A', logo: null, primaryColor: '222 47% 31%', players: [], playerCount: 0, remainingPurse: 7000, initialPurse: 7000, maxSquadSize: 10, ownerName: 'MAYUR', captainName: 'Tushar Bankar' },
   // Group B
-  { id: 'b1', tournamentId: 'kapl-3-mens', name: 'Goodness Royals', group: 'B', logo: null, primaryColor: '43 96% 56%', players: [], playerCount: 0, remainingPurse: 10000, initialPurse: 10000, maxSquadSize: 10 },
-  { id: 'b2', tournamentId: 'kapl-3-mens', name: 'Kapil Ke Singham', group: 'B', logo: null, primaryColor: '199 89% 48%', players: [], playerCount: 0, remainingPurse: 10000, initialPurse: 10000, maxSquadSize: 10 },
-  { id: 'b3', tournamentId: 'kapl-3-mens', name: 'Super Strikers', group: 'B', logo: null, primaryColor: '280 68% 51%', players: [], playerCount: 0, remainingPurse: 10000, initialPurse: 10000, maxSquadSize: 10 },
-  { id: 'b4', tournamentId: 'kapl-3-mens', name: 'Kapil Avengers', group: 'B', logo: null, primaryColor: '25 95% 53%', players: [], playerCount: 0, remainingPurse: 10000, initialPurse: 10000, maxSquadSize: 10 },
+  { id: 'b1', tournamentId: 'kapl-3-mens', name: 'Team 5', group: 'B', logo: null, primaryColor: '43 96% 56%', players: [], playerCount: 0, remainingPurse: 7000, initialPurse: 7000, maxSquadSize: 10, ownerName: 'Vijay Yelne & Anand Chitnis', captainName: 'Amol Dhondse' },
+  { id: 'b2', tournamentId: 'kapl-3-mens', name: 'Team 6', group: 'B', logo: null, primaryColor: '199 89% 48%', players: [], playerCount: 0, remainingPurse: 7000, initialPurse: 7000, maxSquadSize: 10, ownerName: 'SHRADHA', captainName: 'Vishal Chaudhari' },
+  { id: 'b3', tournamentId: 'kapl-3-mens', name: 'Team 7', group: 'B', logo: null, primaryColor: '280 68% 51%', players: [], playerCount: 0, remainingPurse: 7000, initialPurse: 7000, maxSquadSize: 10, ownerName: 'ANAND', captainName: 'Virendra Nadgir' },
+  { id: 'b4', tournamentId: 'kapl-3-mens', name: 'Team 8', group: 'B', logo: null, primaryColor: '25 95% 53%', players: [], playerCount: 0, remainingPurse: 7000, initialPurse: 7000, maxSquadSize: 10, ownerName: 'Anand Kelkar and Amol Pande', captainName: 'Yogesh Bhagwat' },
 ];
 
 export const DEFAULT_WOMENS_TEAMS: Team[] = [
   // Group A
-  { id: 'w_a1', tournamentId: 'kapl-3-womens', name: 'Kapil Queens', group: 'A', logo: null, primaryColor: '326 78% 60%', players: [], playerCount: 0, remainingPurse: 10000, initialPurse: 10000, maxSquadSize: 10 },
-  { id: 'w_a2', tournamentId: 'kapl-3-womens', name: 'Falconettes', group: 'A', logo: null, primaryColor: '174 72% 40%', players: [], playerCount: 0, remainingPurse: 10000, initialPurse: 10000, maxSquadSize: 10 },
+  { id: 'w_a1', tournamentId: 'kapl-3-womens', name: 'Team 1', group: 'A', logo: null, primaryColor: '326 78% 60%', players: [], playerCount: 0, remainingPurse: 7000, initialPurse: 7000, maxSquadSize: 10, ownerName: 'SANJAY', captainName: 'Rajashree Doshi' },
   // Group B
-  { id: 'w_b1', tournamentId: 'kapl-3-womens', name: 'Royal Challengers Women', group: 'B', logo: null, primaryColor: '0 84% 60%', players: [], playerCount: 0, remainingPurse: 10000, initialPurse: 10000, maxSquadSize: 10 },
-  { id: 'w_b2', tournamentId: 'kapl-3-womens', name: 'Super Strikers Women', group: 'B', logo: null, primaryColor: '280 68% 51%', players: [], playerCount: 0, remainingPurse: 10000, initialPurse: 10000, maxSquadSize: 10 },
+  { id: 'w_b1', tournamentId: 'kapl-3-womens', name: 'Team 2', group: 'B', logo: null, primaryColor: '0 84% 60%', players: [], playerCount: 0, remainingPurse: 7000, initialPurse: 7000, maxSquadSize: 10, ownerName: 'ANEESH', captainName: 'Medha Sangvikar' },
 ];
 
 export const PRESET_COLORS = [

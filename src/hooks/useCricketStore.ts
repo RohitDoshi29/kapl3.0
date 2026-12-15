@@ -58,12 +58,15 @@ const dbToTeam = (dbTeam: any): Team => {
     teamPlayers = teamPlayers.filter((p: any) => p && !/^[ab][1-4]-/.test(p.id));
   }
 
-  const initialPurse = dbTeam.initial_purse ? Number(dbTeam.initial_purse) : 10000;
+  const initialPurse = dbTeam.initial_purse ? Number(dbTeam.initial_purse) : 7000;
   const totalSpent = (teamPlayers || []).reduce(
     (sum: number, p: any) => sum + (Number(p.soldPrice) || 0),
     0
   );
   const remainingPurse = Math.max(0, initialPurse - totalSpent);
+  const defaultTeam = (tournamentId === 'kapl-3-womens' ? DEFAULT_WOMENS_TEAMS : DEFAULT_TEAMS).find(
+    (d) => d.id === dbTeam.id
+  );
 
   return {
     id: dbTeam.id,
@@ -78,11 +81,11 @@ const dbToTeam = (dbTeam: any): Team => {
     remainingPurse: remainingPurse,
     maxSquadSize: dbTeam.max_squad_size || 10,
     captainUserId: dbTeam.captain_user_id || meta.captainUserId || null,
-    ownerName: meta.ownerName || dbTeam.owner_name || (tournamentId === 'kapl-3-womens' ? DEFAULT_WOMENS_TEAMS : DEFAULT_TEAMS).find(d => d.id === dbTeam.id)?.ownerName || (dbTeam.id === 'a1' ? 'Rohit Doshi' : undefined),
-    ownerEmail: meta.ownerEmail || dbTeam.owner_email || (tournamentId === 'kapl-3-womens' ? DEFAULT_WOMENS_TEAMS : DEFAULT_TEAMS).find(d => d.id === dbTeam.id)?.ownerEmail || (dbTeam.id === 'a1' ? 'rohitdoshicolg@gmail.com' : null),
-    ownerUserId: meta.ownerUserId || dbTeam.owner_user_id || null,
-    captainName: meta.captainName || dbTeam.captain_name || (tournamentId === 'kapl-3-womens' ? DEFAULT_WOMENS_TEAMS : DEFAULT_TEAMS).find(d => d.id === dbTeam.id)?.captainName || (dbTeam.id === 'a1' ? 'Rohit Doshi' : (teamPlayers[0]?.name || undefined)),
-    captainPlayerId: meta.captainPlayerId || dbTeam.captain_player_id || (tournamentId === 'kapl-3-womens' ? DEFAULT_WOMENS_TEAMS : DEFAULT_TEAMS).find(d => d.id === dbTeam.id)?.captainPlayerId || (dbTeam.id === 'a1' ? 'owner' : (teamPlayers[0]?.id || null)),
+    ownerName: dbTeam.owner_name || meta.ownerName || defaultTeam?.ownerName || undefined,
+    ownerEmail: dbTeam.owner_email || meta.ownerEmail || defaultTeam?.ownerEmail || null,
+    ownerUserId: dbTeam.owner_user_id || meta.ownerUserId || null,
+    captainName: dbTeam.captain_name || meta.captainName || defaultTeam?.captainName || (teamPlayers[0]?.name || undefined),
+    captainPlayerId: dbTeam.captain_player_id || meta.captainPlayerId || defaultTeam?.captainPlayerId || (teamPlayers[0]?.id || null),
   };
 };
 
@@ -96,8 +99,8 @@ const teamToDb = (team: Team) => ({
   players: JSON.parse(JSON.stringify(team.players)) as Json,
   player_count: team.playerCount ?? 0,
   tournament_id: team.tournamentId || 'kapl-3-mens',
-  initial_purse: team.initialPurse || 10000,
-  remaining_purse: team.remainingPurse ?? 10000,
+  initial_purse: team.initialPurse || 7000,
+  remaining_purse: team.remainingPurse ?? 7000,
   max_squad_size: team.maxSquadSize || 10,
   captain_name: team.captainName || null,
   captain_player_id: team.captainPlayerId || null,
@@ -322,8 +325,8 @@ if (typeof window !== 'undefined') {
             ...t,
             players: [],
             playerCount: 0,
-            remainingPurse: 10000,
-            initialPurse: 10000,
+            remainingPurse: 7000,
+            initialPurse: 7000,
           }));
           globalTeamsListeners.forEach(l => l(allResetTeams));
           notifyGlobalStateListeners({ currentMatch: null, lastAction: null });
@@ -555,8 +558,8 @@ function initSharedRealtimeChannel() {
           ...t,
           players: [],
           playerCount: 0,
-          remainingPurse: 10000,
-          initialPurse: 10000,
+          remainingPurse: 7000,
+          initialPurse: 7000,
         }));
         globalTeamsListeners.forEach(l => l(allResetTeams));
         notifyGlobalStateListeners({ currentMatch: null, lastAction: null });
@@ -826,8 +829,8 @@ export function useCricketStore(targetTournamentId?: string) {
           ...t,
           players: [],
           playerCount: 0,
-          remainingPurse: 10000,
-          initialPurse: 10000,
+          remainingPurse: 7000,
+          initialPurse: 7000,
         }));
       }
       const rawTeams = localStorage.getItem('kapl_teams');
@@ -1123,8 +1126,8 @@ export function useCricketStore(targetTournamentId?: string) {
               ...t,
               players: [],
               playerCount: 0,
-              remainingPurse: 10000,
-              initialPurse: 10000,
+              remainingPurse: 7000,
+              initialPurse: 7000,
             }));
           }
         }
@@ -1266,7 +1269,7 @@ export function useCricketStore(targetTournamentId?: string) {
       ...team,
       players: remainingPlayers,
       playerCount: Math.max(0, (team.playerCount || 1) - 1),
-      remainingPurse: (team.remainingPurse ?? 10000) + refund,
+      remainingPurse: (team.remainingPurse ?? 7000) + refund,
     };
 
     const newTeams = (teams || []).map((t) => (t.id === teamId ? updatedTeam : t));
@@ -2929,8 +2932,8 @@ export function useCricketStore(targetTournamentId?: string) {
       ...t,
       players: [],
       playerCount: 0,
-      remainingPurse: 10000,
-      initialPurse: 10000,
+      remainingPurse: 7000,
+      initialPurse: 7000,
     }));
 
     // 1. Instantly reset LocalStorage & in-memory caches (zero-latency UI update)
