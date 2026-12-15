@@ -208,8 +208,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.warn('Could not query players table for user profile:', e);
     }
 
-    // If authenticated user does not have a database player record, create it now!
-    if (!dbPlayer && isValidUuid(userObj.id)) {
+    // Only auto-create player record for explicit player/captain accounts (never for admin/owner/login-only users)
+    const isPlayerAccount = meta.account_type === 'player' || meta.account_type === 'captain';
+    const userEmailLower = (userObj.email || '').toLowerCase().trim();
+    const isAdminOrOwnerEmail = userEmailLower === 'rohit.doshi2007@gmail.com' || userEmailLower === 'rohitdoshicolg@gmail.com';
+    if (!dbPlayer && isPlayerAccount && !isAdminOrOwnerEmail && isValidUuid(userObj.id)) {
       try {
         const genId = localProfile.playerId || `p_u_${userObj.id.replace(/-/g, '').slice(0, 10)}`;
         const pTournament = localProfile.tournamentId || meta.tournament_id || 'kapl-3-mens';
@@ -720,7 +723,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const cleanEmail = email.toLowerCase().trim();
     const effectiveRole = meta.role || 'all_rounder';
-    const effectiveAccountType = meta.accountType || (meta.role ? 'player' : 'player');
+    const effectiveAccountType = meta.accountType || (meta.role ? 'player' : 'user');
 
     // 1. Create account via Cloudflare Workers Auth
     let cfUser: User | null = null;
@@ -857,11 +860,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.warn('Could not store profile in localStorage:', e);
     }
 
-    const roleToAssign = effectiveAccountType === 'owner'
+    const roleToAssign = cleanEmail === 'rohit.doshi2007@gmail.com'
+      ? 'admin'
+      : cleanEmail === 'rohitdoshicolg@gmail.com'
+      ? 'owner'
+      : effectiveAccountType === 'owner'
       ? 'owner'
       : effectiveAccountType === 'captain'
       ? 'captain'
-      : effectiveAccountType === 'spectator'
+      : effectiveAccountType === 'spectator' || effectiveAccountType === 'user'
       ? 'user'
       : 'player';
 
@@ -899,14 +906,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       updatedAt: new Date().toISOString(),
     };
 
-    // Save permanently to unresettable player vault
-    saveToPlayerVault({
-      ...newPlayerRecord,
-      email: cleanEmail,
-      gender: profileData.gender,
-    });
-
-    if (effectiveAccountType === 'player' || effectiveAccountType === 'captain' || effectiveAccountType === 'user' || effectiveAccountType === 'spectator' || !effectiveAccountType) {
+    const isPrivilegedEmail = cleanEmail === 'rohit.doshi2007@gmail.com' || cleanEmail === 'rohitdoshicolg@gmail.com';
+    if (!isPrivilegedEmail && (effectiveAccountType === 'player' || effectiveAccountType === 'captain')) {
+      // Save permanently to unresettable player vault
+      saveToPlayerVault({
+        ...newPlayerRecord,
+        email: cleanEmail,
+        gender: profileData.gender,
+      });
       const dualTournaments = ['kapl-3-mens', 'kapl-3-womens'];
       for (const tId of dualTournaments) {
         const idForTourn = tId === 'kapl-3-womens' ? `${generatedPlayerId}_w` : generatedPlayerId;

@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import {
   Trophy,
   LogIn,
+  UserPlus,
   Shield,
   Eye,
   EyeOff,
@@ -24,17 +25,19 @@ const passwordSchema = z.string().min(8, { message: 'Password must be at least 8
 export default function Auth() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { signInWithPassword, isAuthenticated } = useAuth();
+  const { signInWithPassword, signUp, isAuthenticated } = useAuth();
 
   const searchParams = new URLSearchParams(location.search);
   const prefillEmail = (location.state as any)?.prefillEmail || searchParams.get('email') || '';
   const initialMessage = (location.state as any)?.message;
 
-  // Sign In states
+  const [isCreateMode, setIsCreateMode] = useState(false);
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState(prefillEmail);
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [errors, setErrors] = useState<{ fullName?: string; email?: string; password?: string; confirmPassword?: string }>({});
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -57,8 +60,11 @@ export default function Auth() {
     return null;
   }
 
-  const validateSignIn = () => {
-    const errs: { email?: string; password?: string } = {};
+  const validateForm = () => {
+    const errs: { fullName?: string; email?: string; password?: string; confirmPassword?: string } = {};
+    if (isCreateMode && fullName.trim().length > 0 && fullName.trim().length < 2) {
+      errs.fullName = 'Name must be at least 2 characters';
+    }
     const emailRes = emailSchema.safeParse(email);
     if (!emailRes.success) {
       errs.email = emailRes.error.errors[0].message;
@@ -67,26 +73,44 @@ export default function Auth() {
     if (!passRes.success) {
       errs.password = passRes.error.errors[0].message;
     }
+    if (isCreateMode && password !== confirmPassword) {
+      errs.confirmPassword = 'Passwords do not match';
+    }
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
 
-  const handleSignIn = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateSignIn()) return;
+    if (!validateForm()) return;
     setIsSubmitting(true);
 
     try {
-      const { error } = await signInWithPassword(email, password);
-      if (error) {
-        if (error.message.includes('Invalid login credentials')) {
-          toast.error('Invalid email or password. Please try again.');
-        } else {
+      if (isCreateMode) {
+        const cleanEmail = email.trim().toLowerCase();
+        const displayName = fullName.trim() || cleanEmail.split('@')[0];
+        const { error } = await signUp(cleanEmail, password, {
+          name: displayName,
+          accountType: 'user',
+        });
+        if (error) {
           toast.error(error.message);
+        } else {
+          toast.success('Account created! Welcome to KAPL 3.0.');
+          navigate(from, { replace: true });
         }
       } else {
-        toast.success('Welcome back to KAPL 3.0!');
-        navigate(from, { replace: true });
+        const { error } = await signInWithPassword(email, password);
+        if (error) {
+          if (error.message.includes('Invalid login credentials')) {
+            toast.error('Invalid email or password. Please try again.');
+          } else {
+            toast.error(error.message);
+          }
+        } else {
+          toast.success('Welcome back to KAPL 3.0!');
+          navigate(from, { replace: true });
+        }
       }
     } catch (err: any) {
       toast.error('An unexpected error occurred.');
@@ -116,10 +140,20 @@ export default function Auth() {
               KAPL SEASON 3.0
             </Badge>
             <CardTitle className="text-2xl md:text-3xl font-black tracking-tight font-display text-foreground">
-              Tournament <span className="text-gradient-gold">Sign In</span>
+              {isCreateMode ? (
+                <>
+                  Create <span className="text-gradient-gold">Account</span>
+                </>
+              ) : (
+                <>
+                  Tournament <span className="text-gradient-gold">Sign In</span>
+                </>
+              )}
             </CardTitle>
             <CardDescription className="text-xs md:text-sm mt-1 text-muted-foreground">
-              Sign in to access your player profile, team management, or admin controls
+              {isCreateMode
+                ? 'Set a password for your account to access tournament controls'
+                : 'Sign in to access your profile, team management, or admin controls'}
             </CardDescription>
           </div>
         </CardHeader>
@@ -131,14 +165,45 @@ export default function Auth() {
                 value="signin"
                 className="rounded-xl font-bold data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-500/20 data-[state=active]:to-yellow-500/15 data-[state=active]:text-amber-300"
               >
-                <LogIn className="w-4 h-4 mr-1.5" />
-                Sign In
+                {isCreateMode ? (
+                  <>
+                    <UserPlus className="w-4 h-4 mr-1.5" />
+                    Create Account
+                  </>
+                ) : (
+                  <>
+                    <LogIn className="w-4 h-4 mr-1.5" />
+                    Sign In
+                  </>
+                )}
               </TabsTrigger>
             </TabsList>
 
-            {/* TAB 1: SIGN IN */}
+            {/* SIGN IN / CREATE ACCOUNT */}
             <TabsContent value="signin">
-              <form onSubmit={handleSignIn} className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-4">
+                {isCreateMode && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="signup-name" className="font-semibold text-xs">
+                      Full Name (Optional)
+                    </Label>
+                    <Input
+                      id="signup-name"
+                      type="text"
+                      placeholder="Rohit Doshi"
+                      value={fullName}
+                      onChange={(e) => {
+                        setFullName(e.target.value);
+                        setErrors((prev) => ({ ...prev, fullName: undefined }));
+                      }}
+                      className={errors.fullName ? 'border-destructive bg-white/[0.03]' : 'bg-white/[0.03] border-white/10'}
+                      disabled={isSubmitting}
+                      autoComplete="name"
+                    />
+                    {errors.fullName && <p className="text-xs text-destructive">{errors.fullName}</p>}
+                  </div>
+                )}
+
                 <div className="space-y-1.5">
                   <Label htmlFor="signin-email" className="font-semibold text-xs">
                     Email Address
@@ -173,7 +238,7 @@ export default function Auth() {
                       }}
                       className={errors.password ? 'border-destructive pr-10' : 'pr-10'}
                       disabled={isSubmitting}
-                      autoComplete="current-password"
+                      autoComplete={isCreateMode ? 'new-password' : 'current-password'}
                     />
                     <button
                       type="button"
@@ -186,10 +251,48 @@ export default function Auth() {
                   {errors.password && <p className="text-xs text-destructive">{errors.password}</p>}
                 </div>
 
+                {isCreateMode && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="signup-confirm-password">Confirm Password</Label>
+                    <Input
+                      id="signup-confirm-password"
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder="••••••••"
+                      value={confirmPassword}
+                      onChange={(e) => {
+                        setConfirmPassword(e.target.value);
+                        setErrors((prev) => ({ ...prev, confirmPassword: undefined }));
+                      }}
+                      className={errors.confirmPassword ? 'border-destructive' : ''}
+                      disabled={isSubmitting}
+                      autoComplete="new-password"
+                    />
+                    {errors.confirmPassword && <p className="text-xs text-destructive">{errors.confirmPassword}</p>}
+                  </div>
+                )}
+
                 <Button type="submit" className="w-full h-11 gap-2 font-semibold" disabled={isSubmitting}>
-                  <LogIn className="w-4 h-4" />
-                  {isSubmitting ? 'Signing in...' : 'Sign In'}
+                  {isCreateMode ? <UserPlus className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
+                  {isSubmitting
+                    ? 'Please wait...'
+                    : isCreateMode
+                    ? 'Create Account'
+                    : 'Sign In'}
                 </Button>
+
+                <div className="text-center pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsCreateMode(!isCreateMode);
+                      setErrors({});
+                    }}
+                    className="text-xs font-medium text-muted-foreground hover:text-amber-400 transition-colors"
+                    disabled={isSubmitting}
+                  >
+                    {isCreateMode ? 'Already have an account? Sign in' : "Don't have an account? Create one"}
+                  </button>
+                </div>
 
               </form>
             </TabsContent>
