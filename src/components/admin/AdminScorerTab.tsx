@@ -93,7 +93,7 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
 
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const { animation, triggerFour, triggerSix, triggerWicket, triggerWinner, clearAnimation } = useCricketAnimation();
+  const { animation, triggerWinner, clearAnimation } = useCricketAnimation();
   const [noBallModalOpen, setNoBallModalOpen] = useState(false);
   const [dismissalModalOpen, setDismissalModalOpen] = useState(false);
   const [overTransitionOpen, setOverTransitionOpen] = useState(false);
@@ -157,13 +157,6 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
     const completedOverNumber = currentInnings.currentOver + 1;
     
     addBall(runs, isWicket, isWide, isNoBall, noStrikeChange);
-    if (isWicket) {
-      triggerWicket();
-    } else if (runs === 6) {
-      triggerSix();
-    } else if (runs === 4) {
-      triggerFour();
-    }
 
     if (willCompleteOver && completedOverNumber < MATCH_CONSTANTS.MAX_OVERS) {
       setTimeout(() => {
@@ -178,8 +171,6 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
       return;
     }
     addNoBall(batRuns, isBye, boundaryDeclared);
-    if (batRuns === 6) triggerSix();
-    else if (batRuns === 4) triggerFour();
     toast.warning('No Ball recorded! FREE HIT awarded for the next delivery.');
   };
 
@@ -200,7 +191,6 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
     const completedOverNumber = currentInnings.currentOver + 1;
 
     addDismissal(payload);
-    triggerWicket();
 
     if (payload.nextBatsmanId) {
       const nextPlayer = (battingTeam?.players || []).find(p => p.id === payload.nextBatsmanId);

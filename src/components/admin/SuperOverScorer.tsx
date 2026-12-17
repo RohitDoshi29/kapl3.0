@@ -43,7 +43,7 @@ export default function SuperOverScorer({ onEndMatch }: SuperOverScorerProps) {
     endMatch,
   } = useCricketStore();
   
-  const { animation, triggerFour, triggerSix, triggerWicket, triggerWinner, clearAnimation } = useCricketAnimation();
+  const { animation, triggerWinner, clearAnimation } = useCricketAnimation();
   
   const match = matchState.currentMatch;
   const superOver = match?.superOver;
@@ -89,13 +89,6 @@ export default function SuperOverScorer({ onEndMatch }: SuperOverScorerProps) {
     }
     
     addSuperOverBall(runs, isWicket, isWide, isNoBall);
-    if (isWicket) {
-      triggerWicket();
-    } else if (runs === 6) {
-      triggerSix();
-    } else if (runs === 4) {
-      triggerFour();
-    }
   };
   
   const handleEndSuperOver = async () => {
