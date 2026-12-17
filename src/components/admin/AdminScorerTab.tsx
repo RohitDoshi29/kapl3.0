@@ -56,7 +56,6 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
     addBall,
     addNoBall,
     addDismissal,
-    addRunOut,
     editBall,
     deleteBall,
     undoLastBall,
@@ -94,7 +93,6 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const { animation, triggerFour, triggerSix, triggerWicket, triggerWinner, clearAnimation } = useCricketAnimation();
-  const [runOutDialogOpen, setRunOutDialogOpen] = useState(false);
   const [noBallModalOpen, setNoBallModalOpen] = useState(false);
   const [dismissalModalOpen, setDismissalModalOpen] = useState(false);
   const [overTransitionOpen, setOverTransitionOpen] = useState(false);
@@ -221,15 +219,6 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
     selectBowler(bowlerId);
     const b = (bowlingTeam?.players || []).find(p => p.id === bowlerId);
     toast.success(`${b?.name || 'Bowler'} selected for new over`);
-  };
-
-  const handleRunOut = (batsmanId: string, runs: number) => {
-    if (!currentInnings?.currentBatsmanId || !currentInnings?.currentBowlerId) {
-      toast.error('Please select batsman and bowler first');
-      return;
-    }
-    addRunOut(batsmanId, runs);
-    triggerWicket();
   };
 
   const handleUndo = () => {
@@ -1086,24 +1075,14 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
           {/* Wickets */}
           <div>
             <p className="text-xs md:text-sm font-medium text-muted-foreground mb-1.5 md:mb-2 uppercase tracking-wider">Wickets & Dismissals</p>
-            <div className="grid grid-cols-2 gap-2 md:gap-3">
-              <Button
-                variant="destructive"
-                className="h-16 sm:h-20 md:h-16 text-base md:text-lg font-black rounded-2xl bg-gradient-to-r from-rose-600 via-red-600 to-pink-600 hover:from-rose-500 hover:to-red-500 text-white shadow-xl shadow-rose-600/30 border-0 active:scale-95 transition-all touch-manipulation"
-                onClick={() => setDismissalModalOpen(true)}
-                disabled={isScoringDisabled}
-              >
-                WICKET / OUT
-              </Button>
-              <Button
-                variant="destructive"
-                className="h-16 sm:h-20 md:h-16 text-base md:text-lg font-black rounded-2xl bg-gradient-to-r from-amber-600 via-orange-600 to-rose-600 hover:from-amber-500 hover:to-orange-500 text-white shadow-xl shadow-orange-600/30 border-0 active:scale-95 transition-all touch-manipulation"
-                onClick={() => setDismissalModalOpen(true)}
-                disabled={isScoringDisabled}
-              >
-                RUN OUT
-              </Button>
-            </div>
+            <Button
+              variant="destructive"
+              className="w-full h-16 sm:h-20 md:h-16 text-lg md:text-xl font-black rounded-2xl bg-gradient-to-r from-rose-600 via-red-600 to-pink-600 hover:from-rose-500 hover:to-red-500 text-white shadow-xl shadow-rose-600/30 border-0 active:scale-95 transition-all touch-manipulation"
+              onClick={() => setDismissalModalOpen(true)}
+              disabled={isScoringDisabled}
+            >
+              OUT
+            </Button>
           </div>
         </CardContent>
       </Card>

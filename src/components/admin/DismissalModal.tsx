@@ -77,7 +77,7 @@ export function DismissalModal({
 
   const handleTypeSelect = (type: DismissalType) => {
     setSelectedType(type);
-    if (type !== 'run_out' && striker) {
+    if (type !== 'run_out' && type !== 'retired' && striker) {
       setOutBatsmanId(striker.id);
     }
     if (type === 'bowled' || type === 'lbw' || type === 'hit_wicket' || type === 'retired') {
@@ -152,6 +152,7 @@ export function DismissalModal({
                 { type: 'run_out', label: '🏃 Run Out' },
                 { type: 'stumped', label: '🧤 Stumped' },
                 { type: 'hit_wicket', label: '💥 Hit Wkt' },
+                { type: 'retired', label: '🚶 Retired Out' },
               ].map((item) => {
                 const isTypeDisabled = isFreeHit && item.type !== 'run_out';
                 return (
@@ -162,6 +163,8 @@ export function DismissalModal({
                     size="sm"
                     disabled={isTypeDisabled}
                     className={`font-bold text-xs h-10 ${
+                      item.type === 'retired' ? 'col-span-3' : ''
+                    } ${
                       selectedType === item.type
                         ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90 ring-2 ring-destructive'
                         : isTypeDisabled
@@ -177,12 +180,12 @@ export function DismissalModal({
             </div>
           </div>
 
-          {/* If Run Out: Choose who is out and completed runs */}
-          {selectedType === 'run_out' && (
+          {/* If Run Out or Retired: Choose who is out (and completed runs for Run Out) */}
+          {(selectedType === 'run_out' || selectedType === 'retired') && (
             <div className="space-y-3 bg-muted/40 p-3 rounded-xl border">
               <div>
                 <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">
-                  Which Batsman is Run Out?
+                  {selectedType === 'run_out' ? 'Which Batsman is Run Out?' : 'Which Batsman Retired Out?'}
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <Button
@@ -190,6 +193,7 @@ export function DismissalModal({
                     variant={currentOutBatsmanId === striker?.id ? 'default' : 'outline'}
                     size="sm"
                     className="text-xs font-bold"
+                    disabled={!striker?.id}
                     onClick={() => setOutBatsmanId(striker?.id || '')}
                   >
                     {striker?.name || 'Striker'} (Striker)
@@ -199,6 +203,7 @@ export function DismissalModal({
                     variant={currentOutBatsmanId === nonStriker?.id ? 'default' : 'outline'}
                     size="sm"
                     className="text-xs font-bold"
+                    disabled={!nonStriker?.id}
                     onClick={() => setOutBatsmanId(nonStriker?.id || '')}
                   >
                     {nonStriker?.name || 'Non-Striker'} (Non-Striker)
@@ -206,25 +211,27 @@ export function DismissalModal({
                 </div>
               </div>
 
-              <div>
-                <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">
-                  Completed Runs Before Wicket
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {[0, 1, 2].map((r) => (
-                    <Button
-                      key={r}
-                      type="button"
-                      variant={runsCompleted === r ? 'default' : 'outline'}
-                      size="sm"
-                      className="text-xs font-bold"
-                      onClick={() => setRunsCompleted(r)}
-                    >
-                      {r} Run{r === 1 ? '' : 's'}
-                    </Button>
-                  ))}
+              {selectedType === 'run_out' && (
+                <div>
+                  <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">
+                    Completed Runs Before Wicket
+                  </label>
+                  <div className="grid grid-cols-4 gap-2">
+                    {[0, 1, 2, 3].map((r) => (
+                      <Button
+                        key={r}
+                        type="button"
+                        variant={runsCompleted === r ? 'default' : 'outline'}
+                        size="sm"
+                        className="text-xs font-bold"
+                        onClick={() => setRunsCompleted(r)}
+                      >
+                        {r} Run{r === 1 ? '' : 's'}
+                      </Button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           )}
 
