@@ -49,7 +49,7 @@ export default function Health() {
           details: {
             provider: 'cloudflare-d1',
             uptime: Math.floor(performance.now() / 1000),
-            buildTime: __BUILD_TIME__ || 'unknown',
+            buildTime: typeof __BUILD_TIME__ !== 'undefined' ? __BUILD_TIME__ : 'unknown',
           },
         };
 
@@ -74,8 +74,6 @@ export default function Health() {
   if (!health) {
     return <div className="text-xs">Checking...</div>;
   }
-
-  const statusCode = health.status === 'ok' ? 200 : health.status === 'degraded' ? 503 : 500;
 
   return (
     <pre className="text-xs font-mono p-4">

@@ -50,9 +50,9 @@ export const DEFAULT_TOURNAMENTS: Tournament[] = [
     category: 'mens',
     status: 'upcoming',
     rules: {
-      max_overs: 7,
+      max_overs: 8,
       max_overs_per_bowler: 2,
-      max_wickets: 10,
+      max_wickets: 7,
       negative_runs_enabled: true,
     },
   },
@@ -63,9 +63,9 @@ export const DEFAULT_TOURNAMENTS: Tournament[] = [
     category: 'womens',
     status: 'upcoming',
     rules: {
-      max_overs: 7,
+      max_overs: 8,
       max_overs_per_bowler: 2,
-      max_wickets: 10,
+      max_wickets: 7,
       negative_runs_enabled: true,
     },
   },
@@ -250,6 +250,8 @@ export interface Match {
   status: 'setup' | 'live' | 'completed' | 'super_over';
   winner: string | null;
   matchType: MatchType;
+  playingPlayers?: Record<string, string[]>;
+  lastOverBowlerId?: string;
   superOver?: SuperOver;
   isTied?: boolean;
   playerOfTheMatchId?: string;

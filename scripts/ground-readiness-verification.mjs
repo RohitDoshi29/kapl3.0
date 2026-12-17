@@ -58,7 +58,8 @@ async function runVerification() {
   assert(calculateOver(5) === '0.5', '5 balls -> 0.5 overs');
   assert(calculateOver(6) === '1.0', '6 balls -> 1.0 over (completed)');
   assert(calculateOver(41) === '6.5', '41 balls -> 6.5 overs');
-  assert(calculateOver(42) === '7.0', '42 balls -> 7.0 overs (Innings max reached)');
+  assert(calculateOver(47) === '7.5', '47 balls -> 7.5 overs');
+  assert(calculateOver(48) === '8.0', '48 balls -> 8.0 overs (Innings max reached)');
 
   // Strike rotation logic
   const shouldRotateStrike = (runs, isWide, isNoBall, isEndOfOver) => {

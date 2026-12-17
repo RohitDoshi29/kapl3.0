@@ -5,6 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Target, Zap, TrendingUp, Flame, MessageCircle } from 'lucide-react';
 import { MatchPredictionWidget } from './MatchPredictionWidget';
 import { WhatsAppMatchCardModal } from './WhatsAppMatchCardModal';
+import { MATCH_CONSTANTS } from '@/lib/matchConstants';
 
 interface LiveScoreHeroProps {
   match: Match;
@@ -33,7 +34,7 @@ export function LiveScoreHero({
     return acc + over.balls.filter(b => !b.isWide && !b.isNoBall).length;
   }, 0);
 
-  const totalMatchBalls = 7 * 6; // 42 balls in a 7-over match
+  const totalMatchBalls = MATCH_CONSTANTS.MAX_OVERS * 6;
   const remainingBalls = Math.max(0, totalMatchBalls - legalBallsBowled);
 
   // Current Run Rate (CRR)
@@ -125,7 +126,7 @@ export function LiveScoreHero({
               </div>
               <div className="text-lg md:text-2xl font-bold text-white/90 mt-0.5">
                 {currentInnings.currentOver}.{currentInnings.currentBall}{' '}
-                <span className="text-sm md:text-base font-normal text-white/70">/ 7.0 overs</span>
+                <span className="text-sm md:text-base font-normal text-white/70">/ {MATCH_CONSTANTS.MAX_OVERS}.0 overs</span>
               </div>
             </div>
           </div>
@@ -167,7 +168,7 @@ export function LiveScoreHero({
               <div>
                 <span>Projected Score: </span>
                 <span className="font-bold text-white">
-                  {Math.round(parseFloat(crr) * 7)}
+                  {Math.round(parseFloat(crr) * MATCH_CONSTANTS.MAX_OVERS)}
                 </span>
               </div>
             </div>

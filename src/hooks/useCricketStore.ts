@@ -1354,6 +1354,13 @@ export function useCricketStore(targetTournamentId?: string) {
     return playingPlayers[teamId] || [];
   }, [playingPlayers]);
 
+  const resolveTeamMaxWickets = useCallback((matchObj: Match | null | undefined, teamId: string) => {
+    const storeCount = playingPlayers[teamId]?.length;
+    const matchCount = matchObj?.playingPlayers?.[teamId]?.length;
+    const effectiveCount = storeCount && storeCount > 0 ? storeCount : matchCount;
+    return getMaxWicketsForPlayingCount(effectiveCount);
+  }, [playingPlayers]);
+
   const saveMatchState = useCallback(async (newState: MatchState, explicitTournamentId?: string) => {
     const matchTournId = explicitTournamentId || (newState.currentMatch as any)?.tournamentId || (matchState.currentMatch as any)?.tournamentId || effectiveTournamentId || 'kapl-3-mens';
     const matchWithPlayers = newState.currentMatch ? {
@@ -1447,12 +1454,12 @@ export function useCricketStore(targetTournamentId?: string) {
       setPlayingPlayers(selectedPlayingPlayers);
     }
     
-    const matchWithPlayers = {
+    const matchWithPlayers: Match = {
       ...newMatch,
       playingPlayers: selectedPlayingPlayers || {},
     };
     
-    const newState = { currentMatch: newMatch, lastAction: null };
+    const newState = { currentMatch: matchWithPlayers, lastAction: null };
     setMatchState(newState);
 
     // 1. Immediately broadcast delta across all tabs, windows, and devices
@@ -1543,10 +1550,7 @@ export function useCricketStore(targetTournamentId?: string) {
       return;
     }
 
-    const activeTeamMaxWickets = getMaxWicketsForPlayingCount(
-      playingPlayers[innings.battingTeamId]?.length ??
-      (match as any).playingPlayers?.[innings.battingTeamId]?.length
-    );
+    const activeTeamMaxWickets = resolveTeamMaxWickets(match, innings.battingTeamId);
 
     // Check wicket limit
     if (innings.wickets >= activeTeamMaxWickets) {
@@ -1709,7 +1713,7 @@ export function useCricketStore(targetTournamentId?: string) {
         toast.success('Target reached! Match will be ended.');
       }
     }
-  }, [matchState, saveMatchState]);
+  }, [matchState, saveMatchState, resolveTeamMaxWickets]);
 
   const addNoBall = useCallback(async (
     batRuns: number = 0,
@@ -1738,10 +1742,7 @@ export function useCricketStore(targetTournamentId?: string) {
     const currentOverIndex = overs.length - 1;
     const currentOver = { ...overs[currentOverIndex], balls: [...overs[currentOverIndex].balls] };
 
-    const activeTeamMaxWickets = getMaxWicketsForPlayingCount(
-      playingPlayers[innings.battingTeamId]?.length ??
-      (match as any).playingPlayers?.[innings.battingTeamId]?.length
-    );
+    const activeTeamMaxWickets = resolveTeamMaxWickets(match, innings.battingTeamId);
 
     if (innings.wickets >= activeTeamMaxWickets) {
       toast.error('Maximum wickets reached for this innings');
@@ -1918,7 +1919,7 @@ export function useCricketStore(targetTournamentId?: string) {
 
     setMatchState(newState);
     await saveMatchState(newState);
-  }, [matchState, saveMatchState, getTeam]);
+  }, [matchState, saveMatchState, getTeam, resolveTeamMaxWickets]);
 
   // Backward compatible addRunOut
   const addRunOut = useCallback(async (outBatsmanId: string, runs: number = 0) => {

@@ -160,8 +160,8 @@ CREATE TABLE IF NOT EXISTS player_sales (
 
 -- Base Tournaments
 INSERT OR IGNORE INTO tournaments (id, name, category, edition, status, rules, created_at, updated_at) VALUES
-  ('kapl-3-mens', 'KAPL 3.0 Men''s Tournament', 'mens', '3.0', 'upcoming', '{"max_overs":7,"max_overs_per_bowler":2,"max_wickets":10,"negative_runs_enabled":true}', '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z'),
-  ('kapl-3-womens', 'KAPL 3.0 Women''s Tournament', 'womens', '3.0', 'upcoming', '{"max_overs":7,"max_overs_per_bowler":2,"max_wickets":10,"negative_runs_enabled":true}', '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z');
+  ('kapl-3-mens', 'KAPL 3.0 Men''s Tournament', 'mens', '3.0', 'upcoming', '{"max_overs":8,"max_overs_per_bowler":2,"max_wickets":7,"negative_runs_enabled":true}', '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z'),
+  ('kapl-3-womens', 'KAPL 3.0 Women''s Tournament', 'womens', '3.0', 'upcoming', '{"max_overs":8,"max_overs_per_bowler":2,"max_wickets":7,"negative_runs_enabled":true}', '2026-12-13T00:00:00.000Z', '2026-12-13T00:00:00.000Z');
 
 -- Base Franchises (0 Players Initially)
 INSERT OR IGNORE INTO teams (id, name, "group", primary_color, logo, players, initial_purse, remaining_purse, max_squad_size, player_count, owner_name, owner_email, tournament_id, created_at, updated_at) VALUES

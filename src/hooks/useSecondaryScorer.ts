@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { cloudflare } from '@/integrations/cloudflare/client';
 import { Match, MatchState, Innings, Ball, Player } from '@/lib/cricketTypes';
+import { MATCH_CONSTANTS, getMaxWicketsForPlayingCount } from '@/lib/matchConstants';
 import type { Json } from '@/integrations/cloudflare/types';
+import { toast } from 'sonner';
 
 // Helper to create a new innings
 const createInnings = (battingTeamId: string, bowlingTeamId: string): Innings => ({
@@ -111,6 +113,7 @@ export function useSecondaryScorer() {
       status: 'live',
       winner: null,
       matchType: primaryMatch.matchType,
+      playingPlayers: primaryMatch.playingPlayers,
     };
 
     const newState = { currentMatch: secondaryMatch, lastAction: null };
@@ -126,6 +129,24 @@ export function useSecondaryScorer() {
     const overs = [...innings.overs];
     const currentOverIndex = overs.length - 1;
     const currentOver = { ...overs[currentOverIndex], balls: [...overs[currentOverIndex].balls] };
+
+    if (match.currentInnings === 2 && match.innings1 && innings.runs >= match.innings1.runs + 1) {
+      toast.info('Target has already been reached!');
+      return;
+    }
+
+    const activeTeamMaxWickets = getMaxWicketsForPlayingCount(
+      match.playingPlayers?.[innings.battingTeamId]?.length
+    );
+    if (innings.wickets >= activeTeamMaxWickets) {
+      toast.error('All wickets down! Please switch innings.');
+      return;
+    }
+
+    if (innings.currentOver >= MATCH_CONSTANTS.MAX_OVERS) {
+      toast.error(`Overs limit (${MATCH_CONSTANTS.MAX_OVERS} overs) reached for this innings.`);
+      return;
+    }
 
     const ball: Ball = {
       id: Date.now().toString(),
@@ -209,7 +230,9 @@ export function useSecondaryScorer() {
       if (innings.currentBall >= 6) {
         innings.currentBall = 0;
         innings.currentOver += 1;
-        overs.push({ number: innings.currentOver + 1, balls: [], bowlerId: undefined });
+        if (innings.currentOver < MATCH_CONSTANTS.MAX_OVERS) {
+          overs.push({ number: innings.currentOver + 1, balls: [], bowlerId: undefined });
+        }
         
         // Rotate strike at end of over
         if (innings.currentBatsmanId && innings.nonStrikerBatsmanId) {
@@ -218,6 +241,7 @@ export function useSecondaryScorer() {
           innings.nonStrikerBatsmanId = temp;
         }
         
+        match.lastOverBowlerId = innings.currentBowlerId;
         innings.currentBowlerId = undefined;
       }
     }

@@ -26,7 +26,7 @@ import { toast } from 'sonner';
 import { Undo2, RefreshCw, Target, User, ArrowLeftRight, PlayCircle, Eye, EyeOff } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { MATCH_CONSTANTS } from '@/lib/matchConstants';
+import { MATCH_CONSTANTS, getMaxWicketsForPlayingCount } from '@/lib/matchConstants';
 import { ScoreDiscrepancyAlert } from './ScoreDiscrepancyAlert';
 
 export default function SecondaryScorerTab() {
@@ -64,9 +64,23 @@ export default function SecondaryScorerTab() {
   const target = secondaryMatch?.currentInnings === 2 && secondaryMatch.innings1 ? secondaryMatch.innings1.runs + 1 : null;
   const runsNeeded = target && currentInnings ? target - currentInnings.runs : null;
 
-  // Get playing players for selection
-  const battingPlayingPlayers = battingTeam ? getPlayingPlayers(battingTeam.id) : [];
-  const bowlingPlayingPlayers = bowlingTeam ? getPlayingPlayers(bowlingTeam.id) : [];
+  // Get playing players for selection (falling back to secondaryMatch.playingPlayers)
+  const resolvePlayingIds = (teamId?: string) => {
+    if (!teamId) return [];
+    const fromStore = getPlayingPlayers(teamId);
+    if (fromStore.length > 0) return fromStore;
+    return secondaryMatch?.playingPlayers?.[teamId] || [];
+  };
+  const battingPlayingPlayers = resolvePlayingIds(battingTeam?.id);
+  const bowlingPlayingPlayers = resolvePlayingIds(bowlingTeam?.id);
+  const battingMaxWickets = getMaxWicketsForPlayingCount(battingPlayingPlayers.length);
+
+  const isSecondInnings = secondaryMatch?.currentInnings === 2;
+  const isTargetReached = Boolean(isSecondInnings && target !== null && currentInnings && currentInnings.runs >= target);
+  const isAllOut = Boolean(currentInnings && currentInnings.wickets >= battingMaxWickets);
+  const isOversCompleted = Boolean(currentInnings && currentInnings.currentOver >= MATCH_CONSTANTS.MAX_OVERS);
+  const isInningsCompleted = isTargetReached || isAllOut || isOversCompleted;
+  const isScoringDisabled = !currentInnings?.currentBatsmanId || !currentInnings?.currentBowlerId || isInningsCompleted;
 
   // Filter players to only show active playing squad (max 8)
   const getFilteredPlayers = (team: typeof battingTeam, playerIds: string[]) => {
@@ -148,7 +162,12 @@ export default function SecondaryScorerTab() {
       <Card>
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
-            <TeamBadge team={battingTeam} size="md" />
+            <div className="flex items-center gap-2">
+              <TeamBadge team={battingTeam} size="md" />
+              <Badge variant="outline" className="text-xs">
+                {MATCH_CONSTANTS.MAX_OVERS} ov | {battingMaxWickets} wkts
+              </Badge>
+            </div>
             <div className="text-right">
               <div className="text-4xl font-bold">
                 {currentInnings.runs}/{currentInnings.wickets}
@@ -419,7 +438,7 @@ export default function SecondaryScorerTab() {
                   variant="destructive"
                   className="h-11 md:h-14 text-lg md:text-xl font-bold"
                   onClick={() => handleAddBall(runs)}
-                  disabled={!currentInnings.currentBatsmanId || !currentInnings.currentBowlerId}
+                  disabled={isScoringDisabled}
                 >
                   {runs}
                 </Button>
@@ -437,7 +456,7 @@ export default function SecondaryScorerTab() {
                   variant="outline"
                   className="h-11 md:h-14 text-lg md:text-xl font-bold"
                   onClick={() => handleAddBall(runs)}
-                  disabled={!currentInnings.currentBatsmanId || !currentInnings.currentBowlerId}
+                  disabled={isScoringDisabled}
                 >
                   {runs}
                 </Button>

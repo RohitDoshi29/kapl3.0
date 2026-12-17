@@ -1,11 +1,10 @@
 # KAPL 3.0 Deployment Guide
 
-## Prerequisites
-- Node.js 18+
-- npm or yarn
-- Vercel account (for hosting)
-- Supabase project
-- Sentry account (for error tracking)
+## Architecture & Prerequisites
+- **Frontend**: React + Vite SPA hosted on **Vercel**
+- **Backend / Database / Realtime**: **Cloudflare Workers** (`kapl3-api`) + **Cloudflare D1** (`kapl-season3-db`) + **Durable Objects** (`LiveSyncHub`)
+- **Monitoring**: Sentry (`@sentry/react`)
+- **Tools**: Node.js 18+ (Node 22.18+ for `cf` CLI), npm, Cloudflare CLI (`cf`), Vercel CLI (`vercel`)
 
 ---
 
@@ -16,294 +15,138 @@
 # Install dependencies
 npm install
 
-# Create .env.development
-cp .env.example .env.development
+# Create .env from template
+cp .env.example .env
 
 # Start dev server
 npm run dev
 ```
 
-### 2. Staging Environment
-```bash
-# Build for staging
-npm run build:staging
+Required frontend environment variable:
+- `VITE_CLOUDFLARE_API_URL=https://kapl3-api.rohitdoshicolg.workers.dev` (or your Worker URL)
 
-# Deploy to staging
+### 2. Staging Environment
+Environment variables in `.env.staging`:
+- `VITE_ENVIRONMENT=staging`
+- `VITE_CLOUDFLARE_API_URL=<staging-worker-url>`
+- `VITE_SENTRY_DSN=<staging-sentry-dsn>`
+
+```bash
+npm run build:staging
 vercel --prod --env staging
 ```
 
-Environment variables in `.env.staging`:
-- `VITE_ENVIRONMENT=staging`
-- `VITE_SUPABASE_URL=<staging-supabase-url>`
-- `VITE_SUPABASE_PUBLISHABLE_KEY=<staging-key>`
-- `VITE_SENTRY_DSN=<staging-sentry-dsn>`
-
 ### 3. Production Environment
-```bash
-# Build for production
-npm run build:prod
+Environment variables in `.env.production` (and Vercel Project Settings):
+- `VITE_ENVIRONMENT=production`
+- `VITE_CLOUDFLARE_API_URL=<prod-worker-url>`
+- `VITE_SENTRY_DSN=<prod-sentry-dsn>`
 
-# Deploy to production (via Vercel)
+```bash
+npm run build:prod
 vercel --prod
 ```
 
-Environment variables in `.env.production`:
-- `VITE_ENVIRONMENT=production`
-- `VITE_SUPABASE_URL=<prod-supabase-url>`
-- `VITE_SUPABASE_PUBLISHABLE_KEY=<prod-key>`
-- `VITE_SENTRY_DSN=<prod-sentry-dsn>`
+---
+
+## Cloudflare Backend Setup (`cloudflare/`)
+
+Configuration reference: `cloudflare/cloudflare.config.ts` (`kapl3-api` Worker, D1 binding `DB`, Durable Object `LIVE_HUB` -> `LiveSyncHub`).
+
+### Worker Secrets
+Configure required secrets on the Cloudflare Worker before deploying (`cf` uses `npx wrangler` for single-secret updates with `--name`):
+```bash
+npx wrangler secret put JWT_SECRET --name kapl3-api
+npx wrangler secret put GROUND_ACCESS_PINS --name kapl3-api   # comma-separated ground access PINs
+```
+
+### D1 Migrations
+Apply SQL migrations in order from `cloudflare/migrations/` to D1 database `kapl-season3-db` (`6268ff64-1160-481c-a825-12e5fe8ae024`):
+1. `0001_initial.sql` — Schema, base tournaments, franchises, initial match/bracket states, governance roles
+2. `0002_seed_final_squads.sql` — KAPL 3.0 Men's (8 teams, 64 players) & Women's (2 teams, 17 players) squads
+3. `0003_update_tournament_rules_8_overs.sql` — 8-over / 7-wicket tournament rules update
+
+```bash
+# Apply individual SQL files to remote D1 via cf CLI
+cf d1 raw 6268ff64-1160-481c-a825-12e5fe8ae024 --sql "$(cat cloudflare/migrations/0001_initial.sql)"
+cf d1 raw 6268ff64-1160-481c-a825-12e5fe8ae024 --sql "$(cat cloudflare/migrations/0002_seed_final_squads.sql)"
+cf d1 raw 6268ff64-1160-481c-a825-12e5fe8ae024 --sql "$(cat cloudflare/migrations/0003_update_tournament_rules_8_overs.sql)"
+
+# Deploy Cloudflare Worker (from cloudflare/ where cloudflare.config.ts lives)
+(cd cloudflare && cf deploy)
+```
 
 ---
 
 ## Pre-Deployment Checklist
 
 ### Code Quality
-- [ ] `npm run lint` passes
-- [ ] No TypeScript errors: `npx tsc --noEmit`
-- [ ] All tests pass (if applicable)
-- [ ] Code reviewed by 2+ team members
+- [x] `npm run lint` passes (0 errors)
+- [x] No TypeScript errors: `npx tsc --noEmit`
+- [x] Production build succeeds: `npm run build:prod`
+- [ ] Ground readiness checks pass: `npm run verify`
 
-### Security
-- [ ] No hardcoded secrets in code
-- [ ] Environment variables properly configured
-- [ ] Security headers in vercel.json
-- [ ] CORS configuration reviewed
-- [ ] Rate limiting enabled
+### Security & Config
+- [ ] Real `VITE_SENTRY_DSN` configured in `.env.staging` / `.env.production` and Vercel env vars (replace placeholder)
+- [x] `JWT_SECRET` and `GROUND_ACCESS_PINS` set as Cloudflare Worker secrets
+- [ ] Security headers active in `vercel.json`
+- [ ] Hardcoded client emergency PINs in `src/components/auth/AuthGuard.tsx` reviewed/removed if not desired
 
-### Database
-- [ ] Backups created and tested
-- [ ] Migration scripts reviewed
-- [ ] Read replicas configured (if needed)
-- [ ] Connection pooling configured
-
-### Performance
-- [ ] Bundle size < 250KB gzipped
-- [ ] Lighthouse score > 90
-- [ ] Core Web Vitals meet thresholds
-- [ ] Database queries optimized
-
-### Monitoring
-- [ ] Sentry project configured
-- [ ] Error thresholds set
-- [ ] Performance monitoring enabled
-- [ ] Health check endpoint working
+### Database & Backend
+- [x] D1 migrations `0001`, `0002`, and `0003` applied to `kapl-season3-db`
+- [ ] Worker `/health` endpoint returns `"database": "connected"` and `"realtimeAvailable": true`
+- [ ] Durable Object `LiveSyncHub` WebSocket (`/realtime`) tested across multiple clients
 
 ---
 
-## Deployment Steps
+## Verification & Health Checks
 
-### Step 1: Prepare Release
+### Cloudflare Worker Health Endpoint (JSON API)
 ```bash
-# Create release branch
-git checkout -b release/v3.0.0
-
-# Update version in package.json
-npm version patch
-
-# Commit and push
-git add .
-git commit -m "chore: bump version to 3.0.0"
-git push origin release/v3.0.0
-```
-
-### Step 2: Test in Staging
-```bash
-# Deploy staging
-npm run build:staging
-vercel --prod --env staging
-
-# Run smoke tests
-# - Visit https://staging-app.vercel.app
-# - Check /health endpoint
-# - Test critical user flows
-# - Verify Sentry is logging errors
-```
-
-### Step 3: Production Deployment
-```bash
-# Build production
-npm run build:prod
-
-# Deploy to production
-vercel --prod
-
-# Verify deployment
-curl https://kapl-app.vercel.app/health
-```
-
-### Step 4: Post-Deployment
-```bash
-# Monitor error logs
-# - Check Sentry for new errors
-# - Monitor database performance
-# - Check user feedback
-
-# If issues found:
-git revert <commit-hash>
-vercel --prod --regions sfo1
-```
-
----
-
-## Monitoring & Health Checks
-
-### Health Check Endpoint
-```bash
-curl https://kapl-app.vercel.app/health
+curl https://kapl3-api.rohitdoshicolg.workers.dev/health
 ```
 
 Expected response:
 ```json
 {
   "status": "ok",
-  "version": "3.0.0",
-  "environment": "production",
-  "timestamp": "2026-10-25T10:00:00Z",
   "database": "connected",
-  "realtimeAvailable": true
+  "provider": "cloudflare-d1",
+  "realtimeAvailable": true,
+  "environment": "production",
+  "timestamp": "2026-12-15T10:00:00Z"
 }
 ```
 
-### Key Metrics to Monitor
-- Error rate (should be < 1%)
-- Response time (should be < 500ms)
-- Database query time (should be < 200ms)
-- Real-time subscription health
-- User session duration
+### Frontend Health Route (Browser)
+Visit `https://<your-vercel-domain>/health` in a browser (rendered via the React SPA `Health` component).
 
-### Alert Thresholds
-| Metric | Warning | Critical |
-|--------|---------|----------|
-| Error Rate | > 0.5% | > 2% |
-| Response Time | > 1s | > 5s |
-| DB Connection | > 10 | > 50 |
-| Sentry Issues | > 5/min | > 20/min |
-
----
-
-## Rollback Procedure
-
-### Quick Rollback (< 5 minutes)
+### Ground Readiness Verification Script
 ```bash
-# View deployment history
-vercel ls
-
-# Rollback to previous version
-vercel rollback
-
-# Verify rollback
-curl https://kapl-app.vercel.app/health
-```
-
-### Manual Rollback
-```bash
-# Deploy previous commit
-git checkout <previous-commit>
-npm run build:prod
-vercel --prod --force
-```
-
-### Database Rollback (if needed)
-```bash
-# Restore from backup
-supabase db reset --linked
-
-# Sync players from vault
 npm run verify
 ```
 
 ---
 
-## Incident Response
+## Rollback Procedure
 
-### If Production is Down
-
-1. **Assess Impact** (1 min)
-   - Check /health endpoint
-   - Check Sentry for errors
-   - Check database connectivity
-
-2. **Immediate Action** (5 min)
-   - Rollback to previous version
-   - Post status update to stakeholders
-   - Enable manual monitoring mode
-
-3. **Investigation** (15 min)
-   - Review Sentry errors
-   - Check database logs
-   - Review recent deployments
-
-4. **Root Cause Analysis** (1 hour)
-   - Identify what broke
-   - Create fix
-   - Test in staging
-
-5. **Redeploy** (15 min)
-   - Deploy fixed version
-   - Monitor closely
-   - Post post-mortem
-
----
-
-## Performance Optimization Tips
-
-### Bundle Size
+### Frontend Rollback (Vercel)
 ```bash
-# Analyze bundle
-npm run build:prod
-npm install -g source-map-explorer
-source-map-explorer 'dist/**/*.js'
+vercel ls
+vercel rollback
 ```
 
-### Database Queries
-- Use indexes on frequently filtered columns
-- Implement query result caching
-- Use read replicas for reporting
-
-### Caching Strategy
-- Cache static assets for 1 year
-- Cache API responses for 5 minutes
-- Use service worker for offline support
-
----
-
-## Troubleshooting
-
-### High Error Rate
-1. Check Sentry for error patterns
-2. Check database connections
-3. Check API rate limiting
-4. Check Supabase real-time subscriptions
-
-### Slow Response Times
-1. Check database query performance
-2. Check bundle size
-3. Check network latency
-4. Profile with Chrome DevTools
-
-### Database Connection Issues
-1. Check Supabase status page
-2. Check connection pool exhaustion
-3. Check firewall rules
-4. Restart connection pool
-
----
-
-## Emergency Contacts
-
-| Role | Name | Phone | Slack |
-|------|------|-------|-------|
-| Tech Lead | - | - | - |
-| Database Admin | - | - | - |
-| Ops Lead | - | - | - |
-| On-Call | - | - | - |
+### Worker Rollback (Cloudflare)
+```bash
+npx wrangler deployments list --name kapl3-api
+npx wrangler rollback --name kapl3-api
+```
 
 ---
 
 ## Documentation Links
-
 - [Vercel Deployment Docs](https://vercel.com/docs)
-- [Supabase Docs](https://supabase.com/docs)
-- [Sentry Docs](https://docs.sentry.io)
-- [React Docs](https://react.dev)
+- [Cloudflare Workers Docs](https://developers.cloudflare.com/workers/)
+- [Cloudflare D1 Docs](https://developers.cloudflare.com/d1/)
+- [Sentry React Docs](https://docs.sentry.io/platforms/javascript/guides/react/)
 - [Vite Docs](https://vitejs.dev)

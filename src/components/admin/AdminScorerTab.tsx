@@ -119,9 +119,15 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
   const target = match?.currentInnings === 2 && match.innings1 ? match.innings1.runs + 1 : null;
   const runsNeeded = target && currentInnings ? target - currentInnings.runs : null;
 
-  // Get playing players for selection (max 8 per side)
-  const battingPlayingPlayers = battingTeam ? getPlayingPlayers(battingTeam.id) : [];
-  const bowlingPlayingPlayers = bowlingTeam ? getPlayingPlayers(bowlingTeam.id) : [];
+  // Get playing players for selection (max 8 per side), falling back to match.playingPlayers
+  const resolvePlayingPlayers = (teamId?: string) => {
+    if (!teamId) return [];
+    const fromStore = getPlayingPlayers(teamId);
+    if (fromStore.length > 0) return fromStore;
+    return match?.playingPlayers?.[teamId] || [];
+  };
+  const battingPlayingPlayers = resolvePlayingPlayers(battingTeam?.id);
+  const bowlingPlayingPlayers = resolvePlayingPlayers(bowlingTeam?.id);
   const battingMaxWickets = getMaxWicketsForPlayingCount(battingPlayingPlayers.length);
 
   // Check limits
@@ -862,7 +868,7 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
               <Flag className="w-6 h-6" />
             </div>
             <h3 className="text-lg md:text-xl font-black text-amber-300 uppercase">
-              1st Innings Completed ({isAllOut ? 'All Out' : '7 Overs Complete'})
+              1st Innings Completed ({isAllOut ? 'All Out' : `${MATCH_CONSTANTS.MAX_OVERS} Overs Complete`})
             </h3>
             <p className="text-xs md:text-sm text-amber-200/90 font-medium max-w-md mx-auto">
               {battingTeam?.name} scored {currentInnings.runs}/{currentInnings.wickets}. Target for {bowlingTeam?.name} is {currentInnings.runs + 1} runs.
@@ -889,7 +895,7 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
               <Trophy className="w-6 h-6" />
             </div>
             <h3 className="text-lg md:text-xl font-black text-blue-300 uppercase">
-              2nd Innings Completed ({isAllOut ? 'All Out' : '7 Overs Complete'})
+              2nd Innings Completed ({isAllOut ? 'All Out' : `${MATCH_CONSTANTS.MAX_OVERS} Overs Complete`})
             </h3>
             <p className="text-xs md:text-sm text-blue-200/90 font-medium max-w-md mx-auto">
               {currentInnings.runs === match?.innings1?.runs

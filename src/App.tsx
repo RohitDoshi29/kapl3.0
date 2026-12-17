@@ -80,7 +80,7 @@ const App = () => (
                   <Route
                     path="/admin"
                     element={
-                      <AuthGuard allowedRoles={['admin', 'co_admin']}>
+                      <AuthGuard allowedRoles={['admin', 'co_admin', 'primary_scorer', 'secondary_scorer']}>
                         <Admin />
                       </AuthGuard>
                     }
