@@ -24,10 +24,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { toast } from 'sonner';
-import { Undo2, RefreshCw, Flag, PlayCircle, Target, User, ArrowLeftRight, History, Eye, RotateCcw, Wifi, WifiOff, Zap, ShieldAlert, Trash2, Trophy, Award } from 'lucide-react';
+import { Undo2, RefreshCw, Flag, PlayCircle, Target, User, ArrowLeftRight, History, Eye, RotateCcw, Wifi, WifiOff, Zap, ShieldAlert, Trash2, Trophy, Award, Download, FileSpreadsheet } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Match, Ball, DismissalType, DEFAULT_TEAMS, DEFAULT_WOMENS_TEAMS } from '@/lib/cricketTypes';
 import { MATCH_CONSTANTS, getMaxWicketsForPlayingCount } from '@/lib/matchConstants';
+import { exportMatchToExcel, exportAllMatchesToExcel } from '@/lib/exportMatchToExcel';
 import MatchHistoryDetails from './MatchHistoryDetails';
 import { CricketAnimation, useCricketAnimation } from '@/components/cricket/CricketAnimations';
 import { OverTable } from '@/components/cricket/OverTable';
@@ -388,6 +389,121 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
     );
   }
 
+  const completedTournamentMatches = matchHistory.filter((m) => {
+    if (m.status !== 'completed') return false;
+    const tId = m.tournamentId || getTeam(m.team1Id)?.tournamentId || 'kapl-3-mens';
+    return tId === activeTournamentId;
+  });
+
+  const handleDownloadMatchExcel = (m: Match) => {
+    const t1 = getTeam(m.team1Id) || DEFAULT_TEAMS.find(t => t.id === m.team1Id) || DEFAULT_WOMENS_TEAMS.find(t => t.id === m.team1Id);
+    const t2 = getTeam(m.team2Id) || DEFAULT_TEAMS.find(t => t.id === m.team2Id) || DEFAULT_WOMENS_TEAMS.find(t => t.id === m.team2Id);
+    if (!t1 || !t2) {
+      toast.error('Team details missing for Excel export');
+      return;
+    }
+    const res = exportMatchToExcel(m, t1, t2, { tournamentName: currentTournament?.name });
+    toast.success(`Downloaded ${res.fileName}`);
+  };
+
+  const handleDownloadAllExcel = () => {
+    const res = exportAllMatchesToExcel(
+      completedTournamentMatches,
+      getTeam,
+      currentTournament?.name || 'KAPL 3.0'
+    );
+    if (!res) {
+      toast.info('No completed matches to export yet');
+      return;
+    }
+    toast.success(`Exported ${res.count} match(es) to ${res.fileName}`);
+  };
+
+  const renderMatchHistoryCard = () => (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between gap-2">
+        <CardTitle className="flex items-center gap-2">
+          <History className="w-5 h-5" />
+          Match History
+        </CardTitle>
+        {completedTournamentMatches.length > 0 && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleDownloadAllExcel}
+            className="gap-1.5 text-xs font-semibold"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-500" />
+            Export All (.xlsx)
+          </Button>
+        )}
+      </CardHeader>
+      <CardContent>
+        {completedTournamentMatches.length === 0 ? (
+          <p className="text-center text-muted-foreground py-4">No completed matches yet</p>
+        ) : (
+          <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="whitespace-nowrap">Match</TableHead>
+                  <TableHead className="text-center whitespace-nowrap">Score</TableHead>
+                  <TableHead className="text-center whitespace-nowrap">Winner</TableHead>
+                  <TableHead className="text-center whitespace-nowrap">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {completedTournamentMatches.slice().reverse().map((m) => {
+                  const t1 = getTeam(m.team1Id);
+                  const t2 = getTeam(m.team2Id);
+                  const winnerTeam = m.winner ? getTeam(m.winner) : null;
+                  return (
+                    <TableRow key={m.id}>
+                      <TableCell className="font-medium whitespace-nowrap text-xs sm:text-sm">
+                        {t1?.name || m.team1Id} vs {t2?.name || m.team2Id}
+                      </TableCell>
+                      <TableCell className="text-center text-xs sm:text-sm whitespace-nowrap">
+                        {m.innings1?.runs}/{m.innings1?.wickets} - {m.innings2?.runs}/{m.innings2?.wickets}
+                      </TableCell>
+                      <TableCell className="text-center whitespace-nowrap">
+                        <span className="text-primary font-medium text-xs sm:text-sm">{winnerTeam?.name || 'Tie'}</span>
+                      </TableCell>
+                      <TableCell className="text-center whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="min-h-[40px] min-w-[40px] touch-manipulation"
+                            title="View Scorecard"
+                            onClick={() => {
+                              setSelectedMatch(m);
+                              setDetailsOpen(true);
+                            }}
+                          >
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="min-h-[40px] min-w-[40px] touch-manipulation text-emerald-500 hover:text-emerald-400"
+                            title="Download Match Excel (.xlsx)"
+                            onClick={() => handleDownloadMatchExcel(m)}
+                          >
+                            <Download className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+
   if (!match || !team1 || !team2 || !currentInnings || !battingTeam || !bowlingTeam) {
     return (
       <div className="max-w-4xl mx-auto space-y-6">
@@ -417,65 +533,7 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
         </div>
 
         {/* Match History - Always visible */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <History className="w-5 h-5" />
-              Match History
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {matchHistory.length === 0 ? (
-              <p className="text-center text-muted-foreground py-4">No completed matches yet</p>
-            ) : (
-              <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="whitespace-nowrap">Match</TableHead>
-                      <TableHead className="text-center whitespace-nowrap">Score</TableHead>
-                      <TableHead className="text-center whitespace-nowrap">Winner</TableHead>
-                      <TableHead className="text-center whitespace-nowrap">Details</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {matchHistory.filter(m => m.status === 'completed').slice(-5).reverse().map((m) => {
-                      const t1 = getTeam(m.team1Id);
-                      const t2 = getTeam(m.team2Id);
-                      const winnerTeam = m.winner ? getTeam(m.winner) : null;
-                      return (
-                        <TableRow key={m.id}>
-                          <TableCell className="font-medium whitespace-nowrap text-xs sm:text-sm">
-                            {t1?.name} vs {t2?.name}
-                          </TableCell>
-                          <TableCell className="text-center text-xs sm:text-sm whitespace-nowrap">
-                            {m.innings1?.runs}/{m.innings1?.wickets} - {m.innings2?.runs}/{m.innings2?.wickets}
-                          </TableCell>
-                          <TableCell className="text-center whitespace-nowrap">
-                            <span className="text-primary font-medium text-xs sm:text-sm">{winnerTeam?.name || 'Tie'}</span>
-                          </TableCell>
-                          <TableCell className="text-center">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="min-h-[44px] min-w-[44px] touch-manipulation"
-                              onClick={() => {
-                                setSelectedMatch(m);
-                                setDetailsOpen(true);
-                              }}
-                            >
-                              <Eye className="w-4 h-4" />
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        {renderMatchHistoryCard()}
 
         <MatchHistoryDetails
           match={selectedMatch}
@@ -1252,62 +1310,7 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
       </Card>
 
       {/* Match History */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <History className="w-5 h-5" />
-            Match History
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {matchHistory.length === 0 ? (
-            <p className="text-center text-muted-foreground py-4">No completed matches yet</p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Match</TableHead>
-                  <TableHead className="text-center">Score</TableHead>
-                  <TableHead className="text-center">Winner</TableHead>
-                  <TableHead className="text-center">Details</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {matchHistory.filter(m => m.status === 'completed').slice(-5).reverse().map((m) => {
-                  const t1 = getTeam(m.team1Id);
-                  const t2 = getTeam(m.team2Id);
-                  const winnerTeam = m.winner ? getTeam(m.winner) : null;
-                  return (
-                    <TableRow key={m.id}>
-                      <TableCell className="font-medium">
-                        {t1?.name} vs {t2?.name}
-                      </TableCell>
-                      <TableCell className="text-center text-sm">
-                        {m.innings1?.runs}/{m.innings1?.wickets} - {m.innings2?.runs}/{m.innings2?.wickets}
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <span className="text-primary font-medium">{winnerTeam?.name || 'Tie'}</span>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedMatch(m);
-                            setDetailsOpen(true);
-                          }}
-                        >
-                          <Eye className="w-4 h-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+      {renderMatchHistoryCard()}
 
       <MatchHistoryDetails
         match={selectedMatch}

@@ -18,7 +18,10 @@ import { cn } from '@/lib/utils';
 import { MATCH_TYPE_LABELS } from '@/lib/cricketTypes';
 import { Badge } from '@/components/ui/badge';
 import { MatchFixturesCalendar } from '@/components/cricket/MatchFixturesCalendar';
-import { Trophy, GitBranch, BarChart3 } from 'lucide-react';
+import { Trophy, GitBranch, BarChart3, Download, FileSpreadsheet } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { exportMatchToExcel, exportAllMatchesToExcel } from '@/lib/exportMatchToExcel';
+import { toast } from 'sonner';
 
 export default function PointsTable() {
   const location = useLocation();
@@ -237,8 +240,20 @@ export default function PointsTable() {
         {/* Match History */}
         {completedMatches.length > 0 && (
           <Card className="overflow-hidden border-white/[0.08] bg-card/85 backdrop-blur-xl shadow-xl">
-            <CardHeader className="pb-3 md:pb-4 border-b border-white/[0.06] bg-white/[0.02]">
+            <CardHeader className="pb-3 md:pb-4 border-b border-white/[0.06] bg-white/[0.02] flex flex-row items-center justify-between gap-2">
               <CardTitle className="text-base md:text-lg font-display">Completed Tournament Fixtures</CardTitle>
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5 text-xs font-semibold"
+                onClick={() => {
+                  const res = exportAllMatchesToExcel(completedMatches, getTeam, currentTournament?.name || 'KAPL 3.0');
+                  if (res) toast.success(`Exported ${res.count} match(es) to ${res.fileName}`);
+                }}
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+                Export All (.xlsx)
+              </Button>
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
@@ -249,6 +264,7 @@ export default function PointsTable() {
                       <TableHead className="text-xs md:text-sm font-bold">Teams</TableHead>
                       <TableHead className="text-center text-xs md:text-sm font-bold">Scorecard</TableHead>
                       <TableHead className="text-xs md:text-sm font-bold">Victor</TableHead>
+                      <TableHead className="text-center text-xs md:text-sm font-bold">Excel</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -275,6 +291,22 @@ export default function PointsTable() {
                           </TableCell>
                           <TableCell>
                             {winner && <TeamBadge team={winner} size="sm" showName={false} />}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            {team1 && team2 && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 text-emerald-400 hover:text-emerald-300"
+                                title="Download Match Excel (.xlsx)"
+                                onClick={() => {
+                                  const res = exportMatchToExcel(match, team1, team2, { tournamentName: currentTournament?.name });
+                                  toast.success(`Downloaded ${res.fileName}`);
+                                }}
+                              >
+                                <Download className="w-4 h-4" />
+                              </Button>
+                            )}
                           </TableCell>
                         </TableRow>
                       );

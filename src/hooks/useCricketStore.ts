@@ -3,6 +3,7 @@ import { cloudflare } from '@/integrations/cloudflare/client';
 import { Team, Match, MatchState, TeamStats, DEFAULT_TEAMS, DEFAULT_WOMENS_TEAMS, Ball, Over, Player, Innings, MatchType, SuperOver, DismissalType, WicketDetails, PlayerOfTheMatchData } from '@/lib/cricketTypes';
 import { getStoredFixtures, saveStoredFixtures } from '@/lib/fixturesData';
 import { MATCH_CONSTANTS, getMaxWicketsForPlayingCount } from '@/lib/matchConstants';
+import { exportMatchToExcel } from '@/lib/exportMatchToExcel';
 import type { Json } from '@/integrations/cloudflare/types';
 import { toast } from 'sonner';
 
@@ -1199,6 +1200,11 @@ export function useCricketStore(targetTournamentId?: string) {
             status: h.status as 'setup' | 'live' | 'completed',
             winner: h.winner,
             matchType: (h.match_type || 'group') as MatchType,
+            playingPlayers: h.innings1?.meta?.playingPlayers || undefined,
+            superOver: h.innings1?.meta?.superOver || undefined,
+            isTied: h.innings1?.meta?.isTied || false,
+            createdAt: h.created_at || undefined,
+            completedAt: h.innings1?.meta?.completedAt || h.created_at || undefined,
             playerOfTheMatchId: h.player_of_the_match_id || h.innings2?.potm?.id || h.innings1?.potm?.id || undefined,
             playerOfTheMatchName: h.player_of_the_match_name || h.innings2?.potm?.name || h.innings1?.potm?.name || undefined,
             playerOfTheMatchTeamId: h.player_of_the_match_team_id || h.innings2?.potm?.teamId || h.innings1?.potm?.teamId || undefined,
@@ -2331,7 +2337,16 @@ export function useCricketStore(targetTournamentId?: string) {
       match.winner = team1Runs > team2Runs ? match.team1Id : team2Runs > team1Runs ? match.team2Id : null;
     }
     
+    const completedAt = new Date().toISOString();
+    const resolvedPlayingPlayers = (
+      match.playingPlayers && Object.keys(match.playingPlayers).length > 0
+        ? match.playingPlayers
+        : playingPlayers
+    );
+
     match.status = 'completed';
+    match.playingPlayers = resolvedPlayingPlayers;
+    match.completedAt = completedAt;
 
     // Attach Player of the Match honors if provided
     if (potmData) {
@@ -2350,10 +2365,21 @@ export function useCricketStore(targetTournamentId?: string) {
       awards: match.awards,
     } : null;
 
-    const innings1WithPotm = match.innings1 ? { ...match.innings1, potm: potmPayload } : null;
-    const innings2WithPotm = match.innings2 ? { ...match.innings2, potm: potmPayload } : null;
+    const metaPayload = {
+      playingPlayers: resolvedPlayingPlayers,
+      superOver: match.superOver || null,
+      isTied: Boolean(match.isTied),
+      completedAt,
+    };
+
+    const innings1WithMeta = match.innings1
+      ? { ...match.innings1, potm: potmPayload, meta: metaPayload }
+      : null;
+    const innings2WithPotm = match.innings2
+      ? { ...match.innings2, potm: potmPayload }
+      : null;
     
-    // Save to match history (storing POTM in innings JSON for schema compatibility)
+    // Save to match history (storing POTM & match metadata in innings JSON for schema compatibility)
     const { error } = await cloudflare
       .from('match_history')
       .insert({
@@ -2362,7 +2388,7 @@ export function useCricketStore(targetTournamentId?: string) {
         group: match.group,
         team1_id: match.team1Id,
         team2_id: match.team2Id,
-        innings1: JSON.parse(JSON.stringify(innings1WithPotm)) as Json,
+        innings1: JSON.parse(JSON.stringify(innings1WithMeta)) as Json,
         innings2: JSON.parse(JSON.stringify(innings2WithPotm)) as Json,
         current_innings: match.currentInnings,
         status: match.status,
@@ -2385,6 +2411,29 @@ export function useCricketStore(targetTournamentId?: string) {
     
     // Update local history
     setMatchHistory(prev => [...prev, match]);
+
+    // Auto-export & archive completed match scorecard to Excel (.xlsx)
+    try {
+      const resolveTeam = (id: string) =>
+        (teams || []).find(t => t.id === id) ||
+        DEFAULT_TEAMS.find(t => t.id === id) ||
+        DEFAULT_WOMENS_TEAMS.find(t => t.id === id);
+      const t1 = resolveTeam(match.team1Id);
+      const t2 = resolveTeam(match.team2Id);
+      if (t1 && t2) {
+        const tournName = matchTournId === 'kapl-3-womens'
+          ? "KAPL 3.0 Women's Tournament"
+          : "KAPL 3.0 Men's Tournament";
+        const excelRes = exportMatchToExcel(match, t1, t2, {
+          download: true,
+          saveArchive: true,
+          tournamentName: tournName,
+        });
+        toast.success(`Match Excel saved: ${excelRes.fileName}`);
+      }
+    } catch (excelErr) {
+      console.warn('Auto Excel export warning:', excelErr);
+    }
 
     // Synchronize scheduled fixture status to completed with score summary
     try {
@@ -2418,29 +2467,24 @@ export function useCricketStore(targetTournamentId?: string) {
     } catch (e) {
       console.warn('Error syncing completed fixture in endMatch:', e);
     }
-  }, [matchState, saveMatchState, effectiveTournamentId]);
+  }, [matchState, saveMatchState, effectiveTournamentId, playingPlayers, teams]);
 
   // Update or assign Player of the Match for a completed match
   const updateMatchPOTM = useCallback(async (matchId: string, potmData: PlayerOfTheMatchData) => {
-    let targetMatch: Match | undefined;
-    setMatchHistory(prev => prev.map(m => {
-      if (m.id === matchId) {
-        targetMatch = {
-          ...m,
-          playerOfTheMatchId: potmData.playerId,
-          playerOfTheMatchName: potmData.playerName,
-          playerOfTheMatchTeamId: potmData.playerTeamId,
-          playerOfTheMatchReason: potmData.reason,
-          awards: potmData.awards,
-        };
-        return targetMatch;
-      }
-      return m;
-    }));
+    const existing = matchHistory.find(m => m.id === matchId);
+    const updatedMatch: Match | undefined = existing ? {
+      ...existing,
+      playerOfTheMatchId: potmData.playerId,
+      playerOfTheMatchName: potmData.playerName,
+      playerOfTheMatchTeamId: potmData.playerTeamId,
+      playerOfTheMatchReason: potmData.reason,
+      awards: potmData.awards,
+    } : undefined;
+
+    setMatchHistory(prev => prev.map(m => (m.id === matchId && updatedMatch ? updatedMatch : m)));
 
     try {
-      const existing = matchHistory.find(m => m.id === matchId);
-      if (existing) {
+      if (updatedMatch) {
         const potmPayload = {
           id: potmData.playerId,
           name: potmData.playerName,
@@ -2448,8 +2492,9 @@ export function useCricketStore(targetTournamentId?: string) {
           reason: potmData.reason,
           awards: potmData.awards,
         };
-        const inn1 = existing.innings1 ? { ...existing.innings1, potm: potmPayload } : null;
-        const inn2 = existing.innings2 ? { ...existing.innings2, potm: potmPayload } : null;
+        const existingMeta = (existing?.innings1 as any)?.meta;
+        const inn1 = updatedMatch.innings1 ? { ...updatedMatch.innings1, potm: potmPayload, ...(existingMeta ? { meta: existingMeta } : {}) } : null;
+        const inn2 = updatedMatch.innings2 ? { ...updatedMatch.innings2, potm: potmPayload } : null;
 
         await cloudflare
           .from('match_history')
@@ -2458,13 +2503,23 @@ export function useCricketStore(targetTournamentId?: string) {
             innings2: JSON.parse(JSON.stringify(inn2)) as Json,
           })
           .eq('id', matchId);
+
+        const resolveTeam = (id: string) =>
+          (teams || []).find(t => t.id === id) ||
+          DEFAULT_TEAMS.find(t => t.id === id) ||
+          DEFAULT_WOMENS_TEAMS.find(t => t.id === id);
+        const t1 = resolveTeam(updatedMatch.team1Id);
+        const t2 = resolveTeam(updatedMatch.team2Id);
+        if (t1 && t2) {
+          exportMatchToExcel(updatedMatch, t1, t2, { download: false, saveArchive: true });
+        }
       }
       toast.success(`Player of the Match awarded to ${potmData.playerName}!`);
     } catch (err) {
       console.error('Error updating match POTM in Cloudflare:', err);
       toast.error('Failed to sync Player of the Match');
     }
-  }, [matchHistory]);
+  }, [matchHistory, teams]);
 
   // Discard / Abandon current live match without saving to history or affecting points table
   const abandonMatch = useCallback(async (tournamentId?: string) => {

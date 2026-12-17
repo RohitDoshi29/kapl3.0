@@ -259,6 +259,8 @@ export interface Match {
   playerOfTheMatchTeamId?: string;
   playerOfTheMatchReason?: string;
   awards?: MatchAward[];
+  createdAt?: string;
+  completedAt?: string;
 }
 
 export const MATCH_TYPE_LABELS: Record<MatchType, string> = {

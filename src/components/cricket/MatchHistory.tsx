@@ -2,8 +2,11 @@ import { Match, Team, MATCH_TYPE_LABELS } from '@/lib/cricketTypes';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { History, Trophy } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { History, Trophy, Download } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { exportMatchToExcel } from '@/lib/exportMatchToExcel';
+import { toast } from 'sonner';
 
 interface MatchHistoryProps {
   matchHistory: Match[];
@@ -38,6 +41,7 @@ export function MatchHistory({ matchHistory, getTeam, className, limit = 10 }: M
                 <TableHead className="text-xs">Match</TableHead>
                 <TableHead className="text-center text-xs">Score</TableHead>
                 <TableHead className="text-center text-xs">Winner</TableHead>
+                <TableHead className="text-center text-xs">Excel</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -89,6 +93,22 @@ export function MatchHistory({ matchHistory, getTeam, className, limit = 10 }: M
                         </div>
                       ) : (
                         <span className="text-muted-foreground text-xs">-</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-center py-2">
+                      {t1 && t2 && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0 text-emerald-500 hover:text-emerald-400"
+                          title="Download Match Excel (.xlsx)"
+                          onClick={() => {
+                            const res = exportMatchToExcel(m, t1, t2);
+                            toast.success(`Downloaded ${res.fileName}`);
+                          }}
+                        >
+                          <Download className="w-4 h-4" />
+                        </Button>
                       )}
                     </TableCell>
                   </TableRow>

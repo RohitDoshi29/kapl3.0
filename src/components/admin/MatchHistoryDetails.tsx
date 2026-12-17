@@ -10,6 +10,7 @@ import { Download, Trophy, Award, Sparkles, Medal } from 'lucide-react';
 import { exportMatchToExcel } from '@/lib/exportMatchToExcel';
 import { useCricketStore } from '@/hooks/useCricketStore';
 import { PlayerOfTheMatchModal } from '@/components/cricket/PlayerOfTheMatchModal';
+import { toast } from 'sonner';
 
 interface MatchHistoryDetailsProps {
   match: Match | null;
@@ -20,17 +21,18 @@ interface MatchHistoryDetailsProps {
 
 export default function MatchHistoryDetails({ match, getTeam, open, onOpenChange }: MatchHistoryDetailsProps) {
   const [potmModalOpen, setPotmModalOpen] = useState(false);
-  const { updateMatchPOTM } = useCricketStore();
+  const { updateMatchPOTM, matchHistory } = useCricketStore();
 
   if (!match) return null;
+  const activeMatch = matchHistory.find((m) => m.id === match.id) || match;
 
-  const team1 = getTeam(match.team1Id);
-  const team2 = getTeam(match.team2Id);
-  const winnerTeam = match.winner ? getTeam(match.winner) : null;
-  const potmTeam = match.playerOfTheMatchTeamId ? getTeam(match.playerOfTheMatchTeamId) : null;
+  const team1 = getTeam(activeMatch.team1Id);
+  const team2 = getTeam(activeMatch.team2Id);
+  const winnerTeam = activeMatch.winner ? getTeam(activeMatch.winner) : null;
+  const potmTeam = activeMatch.playerOfTheMatchTeamId ? getTeam(activeMatch.playerOfTheMatchTeamId) : null;
 
   const handleUpdatePOTM = (data: PlayerOfTheMatchData) => {
-    updateMatchPOTM(match.id, data);
+    updateMatchPOTM(activeMatch.id, data);
   };
 
   const renderInningsDetails = (innings: Innings | null, battingTeam: Team | undefined, bowlingTeam: Team | undefined) => {
@@ -136,7 +138,7 @@ export default function MatchHistoryDetails({ match, getTeam, open, onOpenChange
               return (
                 <div key={idx} className="p-3 border rounded-lg">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="font-medium">Over {over.number + 1}</span>
+                    <span className="font-medium">Over {over.number}</span>
                     <span className="text-sm text-muted-foreground">
                       Bowler: {bowler?.name || 'Unknown'}
                     </span>
@@ -198,7 +200,8 @@ export default function MatchHistoryDetails({ match, getTeam, open, onOpenChange
 
   const handleExport = () => {
     if (team1 && team2) {
-      exportMatchToExcel(match, team1, team2);
+      const res = exportMatchToExcel(activeMatch, team1, team2);
+      toast.success(`Downloaded ${res.fileName}`);
     }
   };
 
@@ -221,7 +224,7 @@ export default function MatchHistoryDetails({ match, getTeam, open, onOpenChange
         </DialogHeader>
         
         {/* Player of the Match Honors Banner */}
-        {match.playerOfTheMatchName ? (
+        {activeMatch.playerOfTheMatchName ? (
           <div className="mx-1 my-1 p-3 rounded-xl bg-gradient-to-r from-amber-500/15 via-yellow-500/10 to-amber-500/15 border border-amber-500/40 flex items-center justify-between shadow-sm">
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-full bg-amber-500/20 text-amber-400 ring-1 ring-amber-500/30">
@@ -239,11 +242,11 @@ export default function MatchHistoryDetails({ match, getTeam, open, onOpenChange
                   )}
                 </div>
                 <p className="font-extrabold text-sm text-slate-100">
-                  {match.playerOfTheMatchName}
+                  {activeMatch.playerOfTheMatchName}
                 </p>
-                {match.playerOfTheMatchReason && (
+                {activeMatch.playerOfTheMatchReason && (
                   <p className="text-xs text-amber-200/90 font-medium line-clamp-1">
-                    {match.playerOfTheMatchReason}
+                    {activeMatch.playerOfTheMatchReason}
                   </p>
                 )}
               </div>
@@ -281,19 +284,19 @@ export default function MatchHistoryDetails({ match, getTeam, open, onOpenChange
           <Tabs defaultValue="innings1" className="w-full">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="innings1">
-                1st Innings ({match.innings1?.runs || 0}/{match.innings1?.wickets || 0})
+                1st Innings ({activeMatch.innings1?.runs || 0}/{activeMatch.innings1?.wickets || 0})
               </TabsTrigger>
               <TabsTrigger value="innings2">
-                2nd Innings ({match.innings2?.runs || 0}/{match.innings2?.wickets || 0})
+                2nd Innings ({activeMatch.innings2?.runs || 0}/{activeMatch.innings2?.wickets || 0})
               </TabsTrigger>
             </TabsList>
             
             <TabsContent value="innings1" className="mt-4">
-              {renderInningsDetails(match.innings1, team1, team2)}
+              {renderInningsDetails(activeMatch.innings1, team1, team2)}
             </TabsContent>
             
             <TabsContent value="innings2" className="mt-4">
-              {renderInningsDetails(match.innings2, team2, team1)}
+              {renderInningsDetails(activeMatch.innings2, team2, team1)}
             </TabsContent>
           </Tabs>
         </ScrollArea>
@@ -303,7 +306,7 @@ export default function MatchHistoryDetails({ match, getTeam, open, onOpenChange
       <PlayerOfTheMatchModal
         open={potmModalOpen}
         onOpenChange={setPotmModalOpen}
-        match={match}
+        match={activeMatch}
         team1={team1}
         team2={team2}
         onConfirm={handleUpdatePOTM}
