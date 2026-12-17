@@ -26,14 +26,14 @@ export function MatchHistory({ matchHistory, getTeam, className, limit = 10 }: M
   }
 
   return (
-    <Card className={cn("", className)}>
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <History className="w-5 h-5" />
+    <Card className={cn('broadcast-card overflow-hidden', className)}>
+      <CardHeader className="p-3.5 sm:p-4 border-b border-border/80 bg-muted/35">
+        <CardTitle className="flex items-center gap-2 text-sm sm:text-base font-bold font-sans">
+          <History className="w-4 h-4 text-primary shrink-0" />
           Recent Matches
         </CardTitle>
       </CardHeader>
-      <CardContent className="p-2 md:p-4 pt-0">
+      <CardContent className="p-0">
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>

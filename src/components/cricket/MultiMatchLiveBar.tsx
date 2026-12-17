@@ -2,7 +2,7 @@ import { useCricketStore } from '@/hooks/useCricketStore';
 import { useTournament } from '@/contexts/TournamentContext';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Zap, ArrowRight, Radio } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 export function MultiMatchLiveBar() {
   const { allTournamentMatches, matchState, getTeam } = useCricketStore();
@@ -29,11 +29,11 @@ export function MultiMatchLiveBar() {
   const otherIcon = matchTournamentId === 'kapl-3-womens' ? '👑' : '🏏';
 
   return (
-    <div className="w-full bg-gradient-to-r from-destructive/20 via-primary/20 to-accent/20 border-y border-primary/30 py-2 px-3 sm:px-4 shadow-sm animate-pulse">
-      <div className="container mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs md:text-sm">
+    <div className="w-full bg-card/95 border-y border-primary/35 py-2 px-3 sm:px-4 shadow-sm">
+      <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs md:text-sm">
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 font-bold min-w-0">
-          <Badge variant="destructive" className="flex items-center gap-1 text-[10px] font-black uppercase px-2 py-0.5 shrink-0">
-            <Radio className="w-3 h-3 animate-ping" />
+          <Badge variant="destructive" className="flex items-center gap-1.5 text-[10px] font-black uppercase px-2 py-0.5 shrink-0">
+            <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
             Live in {otherLeagueName}
           </Badge>
           <span className="text-foreground truncate">

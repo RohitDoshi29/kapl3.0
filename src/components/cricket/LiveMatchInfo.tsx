@@ -1,11 +1,41 @@
+import { useEffect, useState } from 'react';
 import { Team, Innings, Match } from '@/lib/cricketTypes';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Target, TrendingUp, User, CircleDot, Trophy, Users } from 'lucide-react';
-import { MATCH_CONSTANTS, getMaxWicketsForPlayingCount } from '@/lib/matchConstants';
+import { Button } from '@/components/ui/button';
+import { TeamBadge } from './TeamBadge';
+import { MATCH_CONSTANTS } from '@/lib/matchConstants';
 import { cn } from '@/lib/utils';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { WhatsAppMatchCardModal } from './WhatsAppMatchCardModal';
+import { CircleDot, Trophy, User } from 'lucide-react';
+
+interface ActivePlayersGridProps {
+  battingTeam: Team;
+  bowlingTeam: Team;
+  currentInnings: Innings;
+  className?: string;
+}
+
+interface MatchScorecardViewProps {
+  match: Match;
+  team1: Team;
+  team2: Team;
+  className?: string;
+}
+
+interface PlayerOfMatchBannerProps {
+  match: Match;
+  className?: string;
+}
+
+interface LastMatchResultProps {
+  match: Match;
+  team1: Team;
+  team2: Team;
+  winnerTeam: Team | null;
+  className?: string;
+}
 
 interface LiveMatchInfoProps {
   match: Match;
@@ -17,285 +47,361 @@ interface LiveMatchInfoProps {
   className?: string;
 }
 
-export function LiveMatchInfo({ match, battingTeam, bowlingTeam, currentInnings, team1, team2, className }: LiveMatchInfoProps) {
-  // Calculate current run rate
-  const totalBalls = currentInnings.currentOver * 6 + currentInnings.currentBall;
-  const currentRunRate = totalBalls > 0 ? (currentInnings.runs / totalBalls * 6).toFixed(2) : '0.00';
-  
-  // Calculate required run rate for 2nd innings
-  const target = match.currentInnings === 2 && match.innings1 ? match.innings1.runs + 1 : null;
-  const runsNeeded = target ? target - currentInnings.runs : null;
-  const ballsRemaining = (MATCH_CONSTANTS.MAX_OVERS * 6) - totalBalls;
-  const requiredRunRate = runsNeeded && ballsRemaining > 0 ? (runsNeeded / ballsRemaining * 6).toFixed(2) : null;
-  const playingCountForInnings = (match as any).playingPlayers?.[currentInnings.battingTeamId]?.length;
-  const wicketsRemaining = getMaxWicketsForPlayingCount(playingCountForInnings) - currentInnings.wickets;
+function computeExtras(innings: Innings): { total: number; wides: number; noBalls: number; byes: number } {
+  let wides = 0;
+  let noBalls = 0;
+  let byes = 0;
 
-  // Get current batsmen
-  const currentBatsman = (battingTeam?.players || []).find(p => p.id === currentInnings.currentBatsmanId);
-  const nonStriker = (battingTeam?.players || []).find(p => p.id === currentInnings.nonStrikerBatsmanId);
-  const currentBowler = (bowlingTeam?.players || []).find(p => p.id === currentInnings.currentBowlerId);
+  (innings.overs || []).forEach((over) => {
+    (over.balls || []).forEach((ball) => {
+      if (ball.isWide) {
+        wides += ball.extraRuns ?? Math.max(1, ball.runs - (ball.runsOffBat || 0));
+      } else if (ball.isNoBall) {
+        noBalls += ball.extraRuns ?? Math.max(1, ball.runs - (ball.runsOffBat || 0));
+      } else if (ball.extraType === 'bye' || ball.extraType === 'leg_bye') {
+        byes += ball.extraRuns ?? ball.runs;
+      }
+    });
+  });
 
-  // Get batsmen stats
+  return { total: wides + noBalls + byes, wides, noBalls, byes };
+}
+
+export function PlayerOfMatchBanner({ match, className }: PlayerOfMatchBannerProps) {
+  if (!match.playerOfTheMatchName) return null;
+
+  return (
+    <Card className={cn('broadcast-card border-amber-500/40 bg-amber-500/10', className)}>
+      <CardContent className="p-3.5 sm:p-4 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/35 text-amber-400 flex items-center justify-center shrink-0">
+            <Trophy className="w-5 h-5" />
+          </div>
+          <div className="min-w-0 space-y-0.5">
+            <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 block">
+              Player of the Match
+            </span>
+            <p className="font-bold text-sm sm:text-base text-foreground truncate">
+              {match.playerOfTheMatchName}
+            </p>
+            {match.playerOfTheMatchReason && (
+              <p className="text-xs text-muted-foreground line-clamp-2">
+                {match.playerOfTheMatchReason}
+              </p>
+            )}
+          </div>
+        </div>
+        <Badge className="bg-amber-500 text-black font-black text-[11px] px-2.5 py-0.5 shrink-0">
+          POTM
+        </Badge>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function ActivePlayersGrid({
+  battingTeam,
+  bowlingTeam,
+  currentInnings,
+  className,
+}: ActivePlayersGridProps) {
+  const striker = (battingTeam?.players || []).find((p) => p.id === currentInnings.currentBatsmanId);
+  const nonStriker = (battingTeam?.players || []).find((p) => p.id === currentInnings.nonStrikerBatsmanId);
+  const bowler = (bowlingTeam?.players || []).find((p) => p.id === currentInnings.currentBowlerId);
+
   const strikerStats = currentInnings.batterStats[currentInnings.currentBatsmanId || ''];
   const nonStrikerStats = currentInnings.batterStats[currentInnings.nonStrikerBatsmanId || ''];
   const bowlerStats = currentInnings.bowlerStats[currentInnings.currentBowlerId || ''];
 
+  const strikerSR =
+    strikerStats && strikerStats.ballsFaced > 0
+      ? ((strikerStats.runs / strikerStats.ballsFaced) * 100).toFixed(0)
+      : '0';
+  const nonStrikerSR =
+    nonStrikerStats && nonStrikerStats.ballsFaced > 0
+      ? ((nonStrikerStats.runs / nonStrikerStats.ballsFaced) * 100).toFixed(0)
+      : '0';
+
+  const bowlerTotalBalls = bowlerStats ? bowlerStats.overs * 6 + bowlerStats.balls : 0;
+  const bowlerEcon =
+    bowlerStats && bowlerTotalBalls > 0
+      ? ((bowlerStats.runs / bowlerTotalBalls) * 6).toFixed(1)
+      : '0.0';
+
   return (
-    <div className={cn("space-y-4", className)}>
-      {/* Player of the Match Banner if awarded */}
-      {match.playerOfTheMatchName && (
-        <Card className="bg-gradient-to-r from-amber-500/15 via-yellow-500/10 to-amber-500/15 border border-amber-500/40 shadow-md">
-          <CardContent className="p-3.5 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-full bg-amber-500/20 text-amber-400 ring-2 ring-amber-500/30">
-                <Trophy className="w-5 h-5 animate-pulse" />
-              </div>
-              <div className="space-y-0.5">
-                <span className="text-[10px] font-black uppercase tracking-wider text-amber-400">
-                  Player of the Match
-                </span>
-                <p className="font-black text-base text-white">
-                  {match.playerOfTheMatchName}
-                </p>
-                {match.playerOfTheMatchReason && (
-                  <p className="text-xs text-amber-200/90 font-medium line-clamp-2">
-                    {match.playerOfTheMatchReason}
-                  </p>
-                )}
-              </div>
-            </div>
-            <Badge className="bg-amber-500 text-slate-950 font-black text-xs px-2.5 py-1 flex-shrink-0">
-              🏆 POTM
-            </Badge>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Match Title - Teams Playing */}
-      <Card className="bg-gradient-to-r from-primary/5 via-transparent to-accent/5 border-primary/20">
-        <CardContent className="p-4">
-          <div className="flex items-center justify-center gap-4">
-            <div className="flex items-center gap-2">
-              <Users className="w-4 h-4 text-primary" />
-              <span className="font-bold text-lg">{team1.name}</span>
-            </div>
-            <Badge variant="outline" className="text-xs font-normal">vs</Badge>
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-lg">{team2.name}</span>
-            </div>
+    <div className={cn('grid grid-cols-1 md:grid-cols-2 gap-3.5', className)}>
+      {/* Batters at the Crease */}
+      <Card className="broadcast-card">
+        <CardContent className="p-3.5 sm:p-4 space-y-2.5">
+          <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-border/70">
+            <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-foreground">
+              <CircleDot className="w-3.5 h-3.5 text-primary" />
+              Batters
+            </span>
+            <span className="text-xs font-medium text-muted-foreground truncate">
+              {battingTeam.shortName || battingTeam.name}
+            </span>
           </div>
-        </CardContent>
-      </Card>
 
-      {/* Match Info Bar */}
-      <Card className="bg-gradient-to-r from-primary/10 to-accent/10 border-primary/20">
-        <CardContent className="p-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-            {/* Current Run Rate */}
-            <div className="space-y-1">
-              <div className="flex items-center justify-center gap-1 text-muted-foreground text-xs">
-                <TrendingUp className="w-3 h-3" />
-                CRR
-              </div>
-              <div className="text-xl font-bold text-primary">{currentRunRate}</div>
-            </div>
-
-            {/* Required Run Rate (2nd innings only) */}
-            {requiredRunRate && (
-              <div className="space-y-1">
-                <div className="flex items-center justify-center gap-1 text-muted-foreground text-xs">
-                  <Target className="w-3 h-3" />
-                  RRR
+          <div className="space-y-2">
+            {/* Striker */}
+            {striker ? (
+              <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-primary/10 border border-primary/30">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+                  <span className="font-bold text-sm text-foreground truncate">{striker.name}*</span>
                 </div>
-                <div className={cn(
-                  "text-xl font-bold",
-                  parseFloat(requiredRunRate) > parseFloat(currentRunRate) * 1.5 ? "text-destructive" : "text-primary"
-                )}>
-                  {requiredRunRate}
-                </div>
-              </div>
-            )}
-
-            {/* Target Info (2nd innings) */}
-            {target && runsNeeded !== null && (
-              <div className="space-y-1">
-                <div className="flex items-center justify-center gap-1 text-muted-foreground text-xs">
-                  <Target className="w-3 h-3" />
-                  Need
-                </div>
-                <div className="text-xl font-bold text-foreground">
-                  {runsNeeded > 0 ? runsNeeded : 0}
-                  <span className="text-sm font-normal text-muted-foreground ml-1">
-                    from {ballsRemaining}
+                <div className="flex items-center gap-2.5 text-xs sm:text-sm tabular-nums shrink-0">
+                  <span className="font-black text-foreground">
+                    {strikerStats?.runs || 0}
+                    <span className="font-normal text-muted-foreground ml-0.5">
+                      ({strikerStats?.ballsFaced || 0})
+                    </span>
+                  </span>
+                  <span className="text-[11px] text-muted-foreground hidden sm:inline">
+                    {strikerStats?.fours || 0}×4 · {strikerStats?.sixes || 0}×6
+                  </span>
+                  <span className="text-[11px] font-mono text-muted-foreground">
+                    SR {strikerSR}
                   </span>
                 </div>
               </div>
+            ) : (
+              <div className="p-2.5 rounded-xl bg-muted/40 text-center text-xs text-muted-foreground">
+                Striker not selected
+              </div>
             )}
 
-            {/* Wickets Remaining (2nd innings) */}
-            {match.currentInnings === 2 && (
-              <div className="space-y-1">
-                <div className="text-muted-foreground text-xs">Wickets Left</div>
-                <div className="text-xl font-bold text-foreground">{wicketsRemaining}</div>
+            {/* Non-Striker */}
+            {nonStriker ? (
+              <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-muted/45 border border-border/70">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/50 shrink-0" />
+                  <span className="font-medium text-sm text-foreground truncate">{nonStriker.name}</span>
+                </div>
+                <div className="flex items-center gap-2.5 text-xs sm:text-sm tabular-nums shrink-0">
+                  <span className="font-bold text-foreground">
+                    {nonStrikerStats?.runs || 0}
+                    <span className="font-normal text-muted-foreground ml-0.5">
+                      ({nonStrikerStats?.ballsFaced || 0})
+                    </span>
+                  </span>
+                  <span className="text-[11px] text-muted-foreground hidden sm:inline">
+                    {nonStrikerStats?.fours || 0}×4 · {nonStrikerStats?.sixes || 0}×6
+                  </span>
+                  <span className="text-[11px] font-mono text-muted-foreground">
+                    SR {nonStrikerSR}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className="p-2.5 rounded-xl bg-muted/40 text-center text-xs text-muted-foreground">
+                Non-striker not selected
               </div>
             )}
           </div>
         </CardContent>
       </Card>
 
-      {/* Batsmen & Bowler Info */}
-      <div className="grid md:grid-cols-2 gap-4">
-        {/* Batting Info */}
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2 mb-3">
-              <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30">
-                <CircleDot className="w-3 h-3 mr-1" />
-                Batting
-              </Badge>
-              <span className="text-sm text-muted-foreground ml-auto">{battingTeam.name}</span>
-            </div>
-            
-            <div className="space-y-3">
-              {/* Striker */}
-              {currentBatsman ? (
-                <div className="flex items-center justify-between p-2 rounded-lg bg-primary/5 border border-primary/20">
-                  <div className="flex items-center gap-2">
-                    <span className="text-primary font-bold">*</span>
-                    <span className="font-medium">{currentBatsman.name}</span>
-                  </div>
-                  <div className="flex items-center gap-3 text-sm">
-                    <span className="font-bold">{strikerStats?.runs || 0}</span>
-                    <span className="text-muted-foreground">({strikerStats?.ballsFaced || 0})</span>
-                    <div className="flex gap-1 text-xs text-muted-foreground">
-                      <span>{strikerStats?.fours || 0}×4</span>
-                      <span>{strikerStats?.sixes || 0}×6</span>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="p-2 text-center text-muted-foreground">Select striker</div>
-              )}
+      {/* Current Bowler */}
+      <Card className="broadcast-card flex flex-col justify-between">
+        <CardContent className="p-3.5 sm:p-4 space-y-2.5 flex-1 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-border/70">
+            <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-foreground">
+              <User className="w-3.5 h-3.5 text-rose-400" />
+              Bowler
+            </span>
+            <span className="text-xs font-medium text-muted-foreground truncate">
+              {bowlingTeam.shortName || bowlingTeam.name}
+            </span>
+          </div>
 
-              {/* Non-Striker */}
-              {nonStriker ? (
-                <div className="flex items-center justify-between p-2 rounded-lg bg-muted/50">
-                  <div className="flex items-center gap-2">
-                    <span className="text-muted-foreground">†</span>
-                    <span className="font-medium">{nonStriker.name}</span>
-                  </div>
-                  <div className="flex items-center gap-3 text-sm">
-                    <span className="font-bold">{nonStrikerStats?.runs || 0}</span>
-                    <span className="text-muted-foreground">({nonStrikerStats?.ballsFaced || 0})</span>
-                    <div className="flex gap-1 text-xs text-muted-foreground">
-                      <span>{nonStrikerStats?.fours || 0}×4</span>
-                      <span>{nonStrikerStats?.sixes || 0}×6</span>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="p-2 text-center text-muted-foreground">Select non-striker</div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+          {bowler ? (
+            <div className="p-3 rounded-xl bg-muted/45 border border-border/70 space-y-3 my-auto">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-sm sm:text-base text-foreground truncate">
+                  {bowler.name}
+                </span>
+                <span className="text-[11px] font-semibold text-muted-foreground tabular-nums">
+                  {bowlerStats?.wides || 0}Wd · {bowlerStats?.noBalls || 0}Nb
+                </span>
+              </div>
 
-        {/* Bowling Info */}
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2 mb-3">
-              <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/30">
-                <User className="w-3 h-3 mr-1" />
-                Bowling
-              </Badge>
-              <span className="text-sm text-muted-foreground ml-auto">{bowlingTeam.name}</span>
-            </div>
-            
-            {currentBowler ? (
-              <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-                <div className="font-medium">{currentBowler.name}</div>
-                <div className="flex items-center gap-4 text-sm">
-                  <div className="text-center">
-                    <div className="font-bold">{bowlerStats?.overs || 0}.{bowlerStats?.balls || 0}</div>
-                    <div className="text-xs text-muted-foreground">Overs</div>
+              <div className="grid grid-cols-4 gap-2 text-center tabular-nums pt-1 border-t border-border/60">
+                <div>
+                  <div className="text-sm sm:text-base font-bold text-foreground">
+                    {bowlerStats?.overs || 0}.{bowlerStats?.balls || 0}
                   </div>
-                  <div className="text-center">
-                    <div className="font-bold">{bowlerStats?.runs || 0}</div>
-                    <div className="text-xs text-muted-foreground">Runs</div>
+                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Overs</div>
+                </div>
+                <div>
+                  <div className="text-sm sm:text-base font-bold text-foreground">
+                    {bowlerStats?.runs || 0}
                   </div>
-                  <div className="text-center">
-                    <div className="font-bold text-primary">{bowlerStats?.wickets || 0}</div>
-                    <div className="text-xs text-muted-foreground">Wkts</div>
+                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Runs</div>
+                </div>
+                <div>
+                  <div className="text-sm sm:text-base font-black text-primary">
+                    {bowlerStats?.wickets || 0}
                   </div>
-                  <div className="text-center">
-                    <div className="font-bold">
-                      {bowlerStats && (bowlerStats.overs * 6 + bowlerStats.balls) > 0 
-                        ? ((bowlerStats.runs / (bowlerStats.overs * 6 + bowlerStats.balls)) * 6).toFixed(1) 
-                        : '0.0'}
-                    </div>
-                    <div className="text-xs text-muted-foreground">Econ</div>
-                  </div>
+                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Wkts</div>
+                </div>
+                <div>
+                  <div className="text-sm sm:text-base font-bold text-foreground">{bowlerEcon}</div>
+                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Econ</div>
                 </div>
               </div>
-            ) : (
-              <div className="p-3 text-center text-muted-foreground">Bowler not selected</div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+            </div>
+          ) : (
+            <div className="p-4 rounded-xl bg-muted/40 text-center text-xs text-muted-foreground my-auto">
+              Bowler not selected
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
 
-      {/* Full Batting Scorecard */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center gap-2">
-            <CircleDot className="w-4 h-4" />
-            {battingTeam.name} - Batting Scorecard
+export function MatchScorecardView({ match, team1, team2, className }: MatchScorecardViewProps) {
+  const defaultTab = match.currentInnings === 2 && match.innings2 ? '2' : '1';
+  const [selectedInnings, setSelectedInnings] = useState<'1' | '2'>(defaultTab);
+
+  useEffect(() => {
+    setSelectedInnings(match.currentInnings === 2 && match.innings2 ? '2' : '1');
+  }, [match.id, match.currentInnings, match.innings2]);
+
+  const inn1 = match.innings1;
+  const inn2 = match.innings2;
+  const activeInnings = selectedInnings === '2' && inn2 ? inn2 : inn1;
+
+  if (!activeInnings) {
+    return (
+      <Card className={cn('broadcast-card', className)}>
+        <CardContent className="p-6 text-center text-sm text-muted-foreground">
+          Scorecard will appear once the first ball is bowled.
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const resolveTeam = (teamId: string, fallback: Team) => {
+    if (team1.id === teamId) return team1;
+    if (team2.id === teamId) return team2;
+    return fallback;
+  };
+
+  const innBatTeam = resolveTeam(activeInnings.battingTeamId, team1);
+  const innBowlTeam = resolveTeam(activeInnings.bowlingTeamId, team2);
+  const extras = computeExtras(activeInnings);
+
+  const inn1Team = inn1 ? resolveTeam(inn1.battingTeamId, team1) : team1;
+  const inn2Team = inn2 ? resolveTeam(inn2.battingTeamId, team2) : team2;
+
+  return (
+    <div className={cn('space-y-4', className)}>
+      {/* Innings Selector when both innings exist */}
+      {inn1 && inn2 && (
+        <div className="inline-flex p-1 rounded-xl bg-muted border border-border gap-1 w-full sm:w-auto">
+          <Button
+            type="button"
+            size="sm"
+            variant={selectedInnings === '1' ? 'default' : 'ghost'}
+            onClick={() => setSelectedInnings('1')}
+            className="flex-1 sm:flex-initial min-h-[40px] px-3.5 text-xs font-bold rounded-lg tabular-nums"
+          >
+            1st Inn: {inn1Team.shortName || inn1Team.name} ({inn1.runs}/{inn1.wickets})
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={selectedInnings === '2' ? 'default' : 'ghost'}
+            onClick={() => setSelectedInnings('2')}
+            className="flex-1 sm:flex-initial min-h-[40px] px-3.5 text-xs font-bold rounded-lg tabular-nums"
+          >
+            2nd Inn: {inn2Team.shortName || inn2Team.name} ({inn2.runs}/{inn2.wickets})
+          </Button>
+        </div>
+      )}
+
+      {/* Batting Table */}
+      <Card className="broadcast-card overflow-hidden">
+        <CardHeader className="p-3.5 sm:p-4 border-b border-border/80 bg-muted/35 flex flex-row items-center justify-between space-y-0">
+          <CardTitle className="text-sm sm:text-base font-bold flex items-center gap-2 font-sans">
+            <CircleDot className="w-4 h-4 text-primary shrink-0" />
+            <span className="truncate">{innBatTeam.name} — Batting</span>
           </CardTitle>
+          <span className="text-xs sm:text-sm font-black tabular-nums text-foreground shrink-0">
+            {activeInnings.runs}/{activeInnings.wickets}{' '}
+            <span className="font-normal text-muted-foreground">
+              ({activeInnings.currentOver}.{activeInnings.currentBall} ov)
+            </span>
+          </span>
         </CardHeader>
-        <CardContent className="p-2 md:p-4 pt-0">
+
+        <CardContent className="p-0">
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead className="text-xs">Batsman</TableHead>
-                  <TableHead className="text-center text-xs">R</TableHead>
-                  <TableHead className="text-center text-xs">B</TableHead>
-                  <TableHead className="text-center text-xs">4s</TableHead>
-                  <TableHead className="text-center text-xs">6s</TableHead>
-                  <TableHead className="text-center text-xs">SR</TableHead>
+                <TableRow className="bg-muted/30 hover:bg-muted/30">
+                  <TableHead className="text-xs font-bold">Batter</TableHead>
+                  <TableHead className="text-right text-xs font-bold tabular-nums">R</TableHead>
+                  <TableHead className="text-right text-xs font-bold tabular-nums">B</TableHead>
+                  <TableHead className="text-right text-xs font-bold tabular-nums">4s</TableHead>
+                  <TableHead className="text-right text-xs font-bold tabular-nums">6s</TableHead>
+                  <TableHead className="text-right text-xs font-bold tabular-nums">SR</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {currentInnings.battingOrder.map((playerId) => {
-                  const player = (battingTeam?.players || []).find(p => p.id === playerId);
-                  const stats = currentInnings.batterStats[playerId];
+                {activeInnings.battingOrder.map((playerId) => {
+                  const player = (innBatTeam?.players || []).find((p) => p.id === playerId);
+                  const stats = activeInnings.batterStats[playerId];
                   if (!player || !stats) return null;
-                  
-                  const strikeRate = stats.ballsFaced > 0 
-                    ? ((stats.runs / stats.ballsFaced) * 100).toFixed(1) 
-                    : '0.0';
-                  const isStriker = playerId === currentInnings.currentBatsmanId;
-                  const isNonStriker = playerId === currentInnings.nonStrikerBatsmanId;
-                  
+
+                  const strikeRate =
+                    stats.ballsFaced > 0 ? ((stats.runs / stats.ballsFaced) * 100).toFixed(1) : '0.0';
+                  const isCurrentInnings = Number(selectedInnings) === match.currentInnings;
+                  const isStriker = isCurrentInnings && playerId === activeInnings.currentBatsmanId;
+                  const isNonStriker = isCurrentInnings && playerId === activeInnings.nonStrikerBatsmanId;
+
                   return (
-                    <TableRow key={playerId} className={isStriker ? 'bg-primary/10' : ''}>
-                      <TableCell className="font-medium text-xs whitespace-nowrap">
-                        {player.name}
-                        {isStriker && <span className="text-primary ml-1">*</span>}
-                        {isNonStriker && <span className="text-muted-foreground ml-1">†</span>}
-                        {stats.isOut && <span className="text-destructive ml-1 text-xs">({stats.dismissalType || 'out'})</span>}
+                    <TableRow
+                      key={playerId}
+                      className={cn(isStriker && 'bg-primary/10', isNonStriker && 'bg-muted/25')}
+                    >
+                      <TableCell className="py-2.5 pr-2">
+                        <div className="font-semibold text-xs sm:text-sm text-foreground flex items-center gap-1">
+                          <span className="truncate max-w-[140px] sm:max-w-none">{player.name}</span>
+                          {isStriker && <span className="text-primary font-black">*</span>}
+                          {isNonStriker && <span className="text-muted-foreground text-[11px]">•</span>}
+                        </div>
+                        <div className="text-[11px] text-muted-foreground">
+                          {stats.isOut
+                            ? stats.dismissalDescription || stats.dismissalType || 'out'
+                            : 'not out'}
+                        </div>
                       </TableCell>
-                      <TableCell className="text-center font-bold text-xs">{stats.runs}</TableCell>
-                      <TableCell className="text-center text-xs">{stats.ballsFaced}</TableCell>
-                      <TableCell className="text-center text-xs">{stats.fours}</TableCell>
-                      <TableCell className="text-center text-xs">{stats.sixes}</TableCell>
-                      <TableCell className="text-center text-xs">{strikeRate}</TableCell>
+                      <TableCell className="text-right font-bold text-xs sm:text-sm tabular-nums">
+                        {stats.runs}
+                      </TableCell>
+                      <TableCell className="text-right text-xs sm:text-sm tabular-nums text-muted-foreground">
+                        {stats.ballsFaced}
+                      </TableCell>
+                      <TableCell className="text-right text-xs sm:text-sm tabular-nums text-muted-foreground">
+                        {stats.fours}
+                      </TableCell>
+                      <TableCell className="text-right text-xs sm:text-sm tabular-nums text-muted-foreground">
+                        {stats.sixes}
+                      </TableCell>
+                      <TableCell className="text-right text-xs sm:text-sm tabular-nums font-mono text-muted-foreground">
+                        {strikeRate}
+                      </TableCell>
                     </TableRow>
                   );
                 })}
-                {currentInnings.battingOrder.length === 0 && (
+                {activeInnings.battingOrder.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center text-muted-foreground text-xs">
+                    <TableCell colSpan={6} className="text-center text-muted-foreground text-xs py-6">
                       Yet to bat
                     </TableCell>
                   </TableRow>
@@ -303,54 +409,75 @@ export function LiveMatchInfo({ match, battingTeam, bowlingTeam, currentInnings,
               </TableBody>
             </Table>
           </div>
+
+          {/* Extras & Total Summary Footer */}
+          <div className="px-4 py-2.5 border-t border-border/80 bg-muted/30 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+            <span className="text-muted-foreground">
+              Extras: <strong className="text-foreground">{extras.total}</strong>{' '}
+              <span className="text-[11px]">(Wd {extras.wides}, Nb {extras.noBalls})</span>
+            </span>
+            <span className="font-bold text-foreground">
+              Total: {activeInnings.runs}/{activeInnings.wickets} in {activeInnings.currentOver}.{activeInnings.currentBall} / {MATCH_CONSTANTS.MAX_OVERS} ov
+            </span>
+          </div>
         </CardContent>
       </Card>
 
-      {/* Full Bowling Scorecard */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base flex items-center gap-2">
-            <User className="w-4 h-4" />
-            {bowlingTeam.name} - Bowling Figures
+      {/* Bowling Table */}
+      <Card className="broadcast-card overflow-hidden">
+        <CardHeader className="p-3.5 sm:p-4 border-b border-border/80 bg-muted/35 flex flex-row items-center justify-between space-y-0">
+          <CardTitle className="text-sm sm:text-base font-bold flex items-center gap-2 font-sans">
+            <User className="w-4 h-4 text-rose-400 shrink-0" />
+            <span className="truncate">{innBowlTeam.name} — Bowling</span>
           </CardTitle>
         </CardHeader>
-        <CardContent className="p-2 md:p-4 pt-0">
+
+        <CardContent className="p-0">
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead className="text-xs">Bowler</TableHead>
-                  <TableHead className="text-center text-xs">O</TableHead>
-                  <TableHead className="text-center text-xs">R</TableHead>
-                  <TableHead className="text-center text-xs">W</TableHead>
-                  <TableHead className="text-center text-xs">Econ</TableHead>
+                <TableRow className="bg-muted/30 hover:bg-muted/30">
+                  <TableHead className="text-xs font-bold">Bowler</TableHead>
+                  <TableHead className="text-right text-xs font-bold tabular-nums">O</TableHead>
+                  <TableHead className="text-right text-xs font-bold tabular-nums">R</TableHead>
+                  <TableHead className="text-right text-xs font-bold tabular-nums">W</TableHead>
+                  <TableHead className="text-right text-xs font-bold tabular-nums">Econ</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {Object.entries(currentInnings.bowlerStats).map(([playerId, stats]) => {
-                  const player = (bowlingTeam?.players || []).find(p => p.id === playerId);
+                {Object.entries(activeInnings.bowlerStats).map(([playerId, stats]) => {
+                  const player = (innBowlTeam?.players || []).find((p) => p.id === playerId);
                   if (!player) return null;
-                  
-                  const totalOvers = stats.overs + (stats.balls / 6);
+
+                  const totalOvers = stats.overs + stats.balls / 6;
                   const economy = totalOvers > 0 ? (stats.runs / totalOvers).toFixed(2) : '0.00';
-                  const isBowling = playerId === currentInnings.currentBowlerId;
-                  
+                  const isCurrentInnings = Number(selectedInnings) === match.currentInnings;
+                  const isBowling = isCurrentInnings && playerId === activeInnings.currentBowlerId;
+
                   return (
                     <TableRow key={playerId} className={isBowling ? 'bg-primary/10' : ''}>
-                      <TableCell className="font-medium text-xs whitespace-nowrap">
+                      <TableCell className="py-2.5 pr-2 font-semibold text-xs sm:text-sm text-foreground">
                         {player.name}
-                        {isBowling && <span className="text-primary ml-1">*</span>}
+                        {isBowling && <span className="text-primary ml-1 font-black">*</span>}
                       </TableCell>
-                      <TableCell className="text-center text-xs">{stats.overs}.{stats.balls}</TableCell>
-                      <TableCell className="text-center text-xs">{stats.runs}</TableCell>
-                      <TableCell className="text-center font-bold text-xs">{stats.wickets}</TableCell>
-                      <TableCell className="text-center text-xs">{economy}</TableCell>
+                      <TableCell className="text-right text-xs sm:text-sm tabular-nums text-muted-foreground">
+                        {stats.overs}.{stats.balls}
+                      </TableCell>
+                      <TableCell className="text-right text-xs sm:text-sm tabular-nums text-muted-foreground">
+                        {stats.runs}
+                      </TableCell>
+                      <TableCell className="text-right font-bold text-xs sm:text-sm tabular-nums text-foreground">
+                        {stats.wickets}
+                      </TableCell>
+                      <TableCell className="text-right text-xs sm:text-sm tabular-nums font-mono text-muted-foreground">
+                        {economy}
+                      </TableCell>
                     </TableRow>
                   );
                 })}
-                {Object.keys(currentInnings.bowlerStats).length === 0 && (
+                {Object.keys(activeInnings.bowlerStats).length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center text-muted-foreground text-xs">
+                    <TableCell colSpan={5} className="text-center text-muted-foreground text-xs py-6">
                       Yet to bowl
                     </TableCell>
                   </TableRow>
@@ -364,59 +491,95 @@ export function LiveMatchInfo({ match, battingTeam, bowlingTeam, currentInnings,
   );
 }
 
-// Component to show last match result when no live match
-interface LastMatchResultProps {
-  match: Match;
-  team1: Team;
-  team2: Team;
-  winnerTeam: Team | null;
+export function LiveMatchInfo({
+  match,
+  battingTeam,
+  bowlingTeam,
+  currentInnings,
+  team1,
+  team2,
+  className,
+}: LiveMatchInfoProps) {
+  return (
+    <div className={cn('space-y-4', className)}>
+      <PlayerOfMatchBanner match={match} />
+      <ActivePlayersGrid
+        battingTeam={battingTeam}
+        bowlingTeam={bowlingTeam}
+        currentInnings={currentInnings}
+      />
+      <MatchScorecardView match={match} team1={team1} team2={team2} />
+    </div>
+  );
 }
 
-export function LastMatchResult({ match, team1, team2, winnerTeam }: LastMatchResultProps) {
+export function LastMatchResult({ match, team1, team2, winnerTeam, className }: LastMatchResultProps) {
+  const inn1 = match.innings1;
+  const inn2 = match.innings2;
+  const inn1Team = inn1 ? (inn1.battingTeamId === team2.id ? team2 : team1) : team1;
+  const inn2Team = inn2 ? (inn2.battingTeamId === team1.id ? team1 : team2) : team2;
+  const isTie = Boolean(inn1 && inn2 && inn1.runs === inn2.runs);
+
   return (
-    <Card className="bg-gradient-to-r from-primary/5 via-accent/5 to-primary/5 border-primary/20">
-      <CardContent className="p-6">
-        <div className="text-center space-y-4">
-          <div className="flex items-center justify-center gap-2 text-muted-foreground">
-            <Trophy className="w-5 h-5 text-primary" />
-            <span className="text-sm font-medium">Last Match Result</span>
-          </div>
-          
-          <div className="flex items-center justify-center gap-6">
-            <div className="text-center">
-              <div className="font-bold text-lg">{team1.name}</div>
-              <div className="text-2xl font-bold text-primary">
-                {match.innings1?.runs}/{match.innings1?.wickets}
-              </div>
-              <div className="text-xs text-muted-foreground">
-                ({(match.innings1 as any)?.currentOver || 0}.{(match.innings1 as any)?.currentBall || 0} ov)
-              </div>
+    <Card className={cn('broadcast-card overflow-hidden flex flex-col justify-between', className)}>
+      <div className="px-4 py-2.5 border-b border-border/80 bg-muted/35 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-muted-foreground">
+          <Trophy className="w-3.5 h-3.5 text-primary" />
+          <span>Last Match Result</span>
+        </div>
+        <WhatsAppMatchCardModal match={match} team1={team1} team2={team2} />
+      </div>
+
+      <CardContent className="p-4 sm:p-5 space-y-4 flex-1 flex flex-col justify-center">
+        <div className="space-y-2.5">
+          {/* Innings 1 Team Row */}
+          <div className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-muted/35 border border-border/70">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <TeamBadge team={inn1Team} size="sm" showName={false} className="shrink-0" />
+              <span className="font-bold text-sm sm:text-base text-foreground truncate">
+                {inn1Team.name}
+              </span>
             </div>
-            
-            <Badge variant="outline" className="text-lg px-4 py-1">vs</Badge>
-            
-            <div className="text-center">
-              <div className="font-bold text-lg">{team2.name}</div>
-              <div className="text-2xl font-bold text-primary">
-                {match.innings2?.runs || 0}/{match.innings2?.wickets || 0}
-              </div>
-              <div className="text-xs text-muted-foreground">
-                ({(match.innings2 as any)?.currentOver || 0}.{(match.innings2 as any)?.currentBall || 0} ov)
-              </div>
+            <div className="text-right tabular-nums shrink-0">
+              <span className="font-black text-base sm:text-lg text-foreground">
+                {inn1?.runs || 0}/{inn1?.wickets || 0}
+              </span>
+              <span className="text-xs text-muted-foreground ml-1.5">
+                ({inn1?.currentOver || 0}.{inn1?.currentBall || 0} ov)
+              </span>
             </div>
-          </div>
-          
-          <div className="flex items-center justify-center gap-2 pt-2">
-            <Trophy className="w-6 h-6 text-yellow-500" />
-            <span className="font-bold text-xl text-primary font-display">
-              {winnerTeam ? `${winnerTeam.name} Won!` : "Match Tied!"}
-            </span>
-            <Trophy className="w-6 h-6 text-yellow-500" />
           </div>
 
-          <div className="pt-2 flex justify-center">
-            <WhatsAppMatchCardModal match={match} team1={team1} team2={team2} />
+          {/* Innings 2 Team Row */}
+          <div className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-muted/35 border border-border/70">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <TeamBadge team={inn2Team} size="sm" showName={false} className="shrink-0" />
+              <span className="font-bold text-sm sm:text-base text-foreground truncate">
+                {inn2Team.name}
+              </span>
+            </div>
+            <div className="text-right tabular-nums shrink-0">
+              <span className="font-black text-base sm:text-lg text-foreground">
+                {inn2?.runs || 0}/{inn2?.wickets || 0}
+              </span>
+              <span className="text-xs text-muted-foreground ml-1.5">
+                ({inn2?.currentOver || 0}.{inn2?.currentBall || 0} ov)
+              </span>
+            </div>
           </div>
+        </div>
+
+        {/* Winner Callout */}
+        <div className="pt-2 border-t border-border/70 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+          <span className="font-black text-primary font-display tracking-tight flex items-center gap-1.5">
+            <Trophy className="w-4 h-4 shrink-0" />
+            {isTie ? 'Match Tied' : winnerTeam ? `${winnerTeam.name} Won` : 'Match Completed'}
+          </span>
+          {match.playerOfTheMatchName && (
+            <span className="text-xs text-muted-foreground font-medium">
+              POTM: <strong className="text-foreground">{match.playerOfTheMatchName}</strong>
+            </span>
+          )}
         </div>
       </CardContent>
     </Card>

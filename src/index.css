@@ -93,15 +93,62 @@
     --card-foreground: 0 0% 0% !important;
     --popover: 0 0% 100% !important;
     --popover-foreground: 0 0% 0% !important;
-    --primary: 38 92% 40% !important;
+    --primary: 38 92% 36% !important;
     --primary-foreground: 0 0% 100% !important;
-    --secondary: 160 84% 28% !important;
+    --secondary: 160 84% 26% !important;
     --secondary-foreground: 0 0% 100% !important;
-    --muted: 210 20% 93% !important;
-    --muted-foreground: 0 0% 15% !important;
-    --border: 0 0% 0% !important;
-    --input: 0 0% 80% !important;
+    --muted: 210 20% 94% !important;
+    --muted-foreground: 0 0% 20% !important;
+    --border: 0 0% 15% !important;
+    --input: 0 0% 75% !important;
     --ring: 0 0% 0% !important;
+  }
+
+  .sunlight-mode .text-amber-200,
+  .sunlight-mode .text-amber-300,
+  .sunlight-mode .text-amber-400,
+  .sunlight-mode .text-yellow-300 {
+    color: #92400e !important;
+  }
+
+  .sunlight-mode .text-emerald-300,
+  .sunlight-mode .text-emerald-400 {
+    color: #065f46 !important;
+  }
+
+  .sunlight-mode .text-rose-200,
+  .sunlight-mode .text-rose-300,
+  .sunlight-mode .text-rose-400,
+  .sunlight-mode .text-red-300,
+  .sunlight-mode .text-red-400 {
+    color: #991b1b !important;
+  }
+
+  .sunlight-mode .text-blue-300,
+  .sunlight-mode .text-cyan-300 {
+    color: #1e40af !important;
+  }
+
+  .sunlight-mode .text-purple-400 {
+    color: #5b21b6 !important;
+  }
+
+  .sunlight-mode .text-orange-500 {
+    color: #9a3412 !important;
+  }
+
+  .sunlight-mode .text-slate-200,
+  .sunlight-mode .text-slate-300,
+  .sunlight-mode .text-slate-400 {
+    color: #0f172a !important;
+  }
+
+  .sunlight-mode [class*="border-white"] {
+    border-color: hsl(var(--border)) !important;
+  }
+
+  .sunlight-mode [class*="bg-white/"] {
+    background-color: hsl(var(--muted)) !important;
   }
 }
 
@@ -219,12 +266,25 @@
     box-shadow: 0 0 25px -4px rgba(16, 185, 129, 0.35);
   }
 
+  .broadcast-card {
+    background-color: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    border-radius: 1rem;
+    box-shadow: 0 6px 20px -8px rgba(0, 0, 0, 0.35);
+  }
+
+  .broadcast-subpanel {
+    background-color: hsl(var(--muted) / 0.45);
+    border: 1px solid hsl(var(--border) / 0.85);
+    border-radius: 0.75rem;
+  }
+
   .card-hover-lift {
     transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   }
   .card-hover-lift:hover {
     transform: translateY(-2px);
     box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.6), 0 0 20px -5px rgba(245, 158, 11, 0.15);
-    border-color: rgba(255, 255, 255, 0.18);
+    border-color: hsl(var(--border));
   }
 }

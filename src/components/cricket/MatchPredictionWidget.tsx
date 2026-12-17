@@ -1,12 +1,14 @@
 import { Team, Match } from '@/lib/cricketTypes';
 import { Card, CardContent } from '@/components/ui/card';
 import { MATCH_CONSTANTS, getMaxWicketsForPlayingCount } from '@/lib/matchConstants';
+import { cn } from '@/lib/utils';
 import { TrendingUp } from 'lucide-react';
 
 interface MatchPredictionWidgetProps {
   match: Match;
   team1: Team;
   team2: Team;
+  className?: string;
 }
 
 function clamp(val: number, min: number, max: number): number {
@@ -102,7 +104,7 @@ function computeWinProbabilities(match: Match, team1: Team, team2: Team): { team
   return { team1Pct: 50, team2Pct: 50 };
 }
 
-export function MatchPredictionWidget({ match, team1, team2 }: MatchPredictionWidgetProps) {
+export function MatchPredictionWidget({ match, team1, team2, className }: MatchPredictionWidgetProps) {
   const { team1Pct, team2Pct } = computeWinProbabilities(match, team1, team2);
 
   const leaderText =
@@ -113,12 +115,12 @@ export function MatchPredictionWidget({ match, team1, team2 }: MatchPredictionWi
       : `${team2.shortName || team2.name} favored`;
 
   return (
-    <Card className="border border-border/80 bg-card/90 shadow-sm overflow-hidden rounded-2xl">
-      <CardContent className="p-3.5 md:p-4">
+    <Card className={cn('broadcast-card overflow-hidden', className)}>
+      <CardContent className="p-3.5 sm:p-4">
         {/* Header */}
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-1.5">
-            <span className="p-1 rounded-md bg-amber-500/15 text-amber-500">
+            <span className="p-1 rounded-md bg-amber-500/15 text-amber-400">
               <TrendingUp className="w-3.5 h-3.5" />
             </span>
             <span className="text-xs font-black uppercase tracking-wider text-foreground">
@@ -133,10 +135,10 @@ export function MatchPredictionWidget({ match, team1, team2 }: MatchPredictionWi
 
         {/* Team Win Probabilities (Read-only) */}
         <div className="grid grid-cols-2 gap-2 mb-3">
-          <div className="flex items-center justify-between p-2.5 rounded-xl border border-border/80 bg-background/60">
+          <div className="flex items-center justify-between p-2.5 rounded-xl border border-border/80 bg-muted/40">
             <div className="flex items-center gap-2 min-w-0">
               <span
-                className="w-3 h-3 rounded-full flex-shrink-0"
+                className="w-2.5 h-2.5 rounded-full flex-shrink-0"
                 style={{
                   backgroundColor: team1.primaryColor
                     ? `hsl(${team1.primaryColor})`
@@ -144,18 +146,18 @@ export function MatchPredictionWidget({ match, team1, team2 }: MatchPredictionWi
                 }}
               />
               <span className="font-bold text-xs truncate text-foreground">
-                {team1.name}
+                {team1.shortName || team1.name}
               </span>
             </div>
-            <span className="text-xs font-black font-mono text-primary ml-2 shrink-0">
+            <span className="text-xs font-black font-mono tabular-nums text-primary ml-2 shrink-0">
               {team1Pct}%
             </span>
           </div>
 
-          <div className="flex items-center justify-between p-2.5 rounded-xl border border-border/80 bg-background/60">
+          <div className="flex items-center justify-between p-2.5 rounded-xl border border-border/80 bg-muted/40">
             <div className="flex items-center gap-2 min-w-0">
               <span
-                className="w-3 h-3 rounded-full flex-shrink-0"
+                className="w-2.5 h-2.5 rounded-full flex-shrink-0"
                 style={{
                   backgroundColor: team2.primaryColor
                     ? `hsl(${team2.primaryColor})`
@@ -163,32 +165,34 @@ export function MatchPredictionWidget({ match, team1, team2 }: MatchPredictionWi
                 }}
               />
               <span className="font-bold text-xs truncate text-foreground">
-                {team2.name}
+                {team2.shortName || team2.name}
               </span>
             </div>
-            <span className="text-xs font-black font-mono text-emerald-500 ml-2 shrink-0">
+            <span className="text-xs font-black font-mono tabular-nums text-emerald-400 ml-2 shrink-0">
               {team2Pct}%
             </span>
           </div>
         </div>
 
         {/* Dynamic Percentage Bar */}
-        <div className="space-y-1">
-          <div className="h-2.5 w-full bg-muted rounded-full overflow-hidden flex">
+        <div className="space-y-1.5">
+          <div className="h-2.5 w-full bg-muted rounded-full overflow-hidden flex border border-border/50">
             <div
               className="h-full bg-primary transition-all duration-500 ease-out"
               style={{ width: `${team1Pct}%` }}
             />
             <div
-              className="h-full bg-emerald-500 transition-all duration-500 ease-out"
+              className="h-full bg-emerald-600 transition-all duration-500 ease-out"
               style={{ width: `${team2Pct}%` }}
             />
           </div>
 
-          <div className="flex items-center justify-between text-[11px] font-bold">
+          <div className="flex items-center justify-between text-[11px] font-bold tabular-nums">
             <span className="text-primary font-mono">{team1Pct}%</span>
-            <span className="text-[10px] text-muted-foreground font-normal">Live Win Probability</span>
-            <span className="text-emerald-500 font-mono">{team2Pct}%</span>
+            <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">
+              Live Win Probability
+            </span>
+            <span className="text-emerald-400 font-mono">{team2Pct}%</span>
           </div>
         </div>
       </CardContent>

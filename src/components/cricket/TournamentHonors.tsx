@@ -20,7 +20,13 @@ interface CapLeader {
   matchesPlayed: number;
 }
 
-export function TournamentHonors({ tournamentId }: { tournamentId?: string }) {
+export function TournamentHonors({
+  tournamentId,
+  showEmptyState = false,
+}: {
+  tournamentId?: string;
+  showEmptyState?: boolean;
+}) {
   const { teams, matchHistory, matchState, getTeam } = useCricketStore();
   const { activeTournamentId } = useTournament();
 
@@ -178,11 +184,18 @@ export function TournamentHonors({ tournamentId }: { tournamentId?: string }) {
   }, [matchHistory, matchState.currentMatch, currentTournamentId, teams, getTeam]);
 
   if (!orangeCap && !purpleCap && !maxSixes) {
-    return null;
+    if (!showEmptyState) return null;
+    return (
+      <Card className="broadcast-card">
+        <CardContent className="py-10 text-center text-sm text-muted-foreground">
+          Orange Cap, Purple Cap, and Maximum Sixes leaders will appear once runs and wickets are recorded.
+        </CardContent>
+      </Card>
+    );
   }
 
   return (
-    <div className="w-full space-y-3 my-6">
+    <div className="w-full space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Award className="w-5 h-5 text-amber-500" />

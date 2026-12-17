@@ -15,12 +15,14 @@ import { toast } from 'sonner';
 interface MatchFixturesCalendarProps {
   onSelectFixtureForScoring?: (fixture: MatchFixture) => void;
   isAdminView?: boolean;
+  hideLiveAlert?: boolean;
   className?: string;
 }
 
 export function MatchFixturesCalendar({
   onSelectFixtureForScoring,
   isAdminView = false,
+  hideLiveAlert = false,
   className,
 }: MatchFixturesCalendarProps) {
   const { activeTournamentId, currentTournament } = useTournament();
@@ -147,18 +149,18 @@ export function MatchFixturesCalendar({
   const hasLiveMatchOverall = Boolean(currentMatch && (currentMatch.status === 'live' || currentMatch.status === 'super_over'));
 
   return (
-    <Card className={cn('overflow-hidden rounded-2xl border-white/[0.08] bg-card/90 backdrop-blur-md shadow-xl', className)}>
-      <CardHeader className="pb-3 border-b border-white/[0.06] bg-white/[0.02]">
+    <Card className={cn('broadcast-card overflow-hidden', className)}>
+      <CardHeader className="pb-3 border-b border-border/80 bg-muted/35">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shadow-sm">
+            <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
               <Calendar className="w-5 h-5 text-amber-400" />
             </div>
             <div>
-              <CardTitle className="text-base md:text-lg font-bold flex flex-wrap items-center gap-2">
+              <CardTitle className="text-base md:text-lg font-bold flex flex-wrap items-center gap-2 font-sans">
                 Tournament Fixtures & Schedule
-                {hasLiveMatchOverall && (
-                  <Badge className="bg-rose-600 text-white text-[10px] font-black uppercase tracking-wider animate-pulse">
+                {hasLiveMatchOverall && !hideLiveAlert && (
+                  <Badge className="bg-rose-600 text-white text-[10px] font-black uppercase tracking-wider">
                     ● MATCH IN PROGRESS
                   </Badge>
                 )}
@@ -167,7 +169,7 @@ export function MatchFixturesCalendar({
                 </Badge>
               </CardTitle>
               <p className="text-xs text-muted-foreground">
-                Official fixtures, match timings, results, and quick launch setup
+                Official fixtures, match timings, results, and schedule status
               </p>
             </div>
           </div>
@@ -177,7 +179,7 @@ export function MatchFixturesCalendar({
               variant="outline"
               size="sm"
               onClick={handleReset}
-              className="text-xs h-8 gap-1.5 border-white/10"
+              className="text-xs h-8 gap-1.5 border-border"
               title="Reset schedule to default official fixtures"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -189,7 +191,7 @@ export function MatchFixturesCalendar({
         {/* Tab filters */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pt-3">
           {/* Stage Tabs */}
-          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-white/[0.04] border border-white/[0.08] overflow-x-auto max-w-full scrollbar-hide">
+          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-muted/60 border border-border/80 overflow-x-auto max-w-full scrollbar-hide">
             <Button
               variant={activeGroupTab === 'all' ? 'default' : 'ghost'}
               size="sm"
@@ -255,17 +257,17 @@ export function MatchFixturesCalendar({
         </div>
       </CardHeader>
 
-      <CardContent className="p-3 md:p-6 space-y-4">
+      <CardContent className="p-3 md:p-5 space-y-4">
         {/* Active Schedule Header Banner */}
-        {hasLiveMatchOverall ? (
-          <div className="flex items-start sm:items-center gap-3 p-3.5 rounded-2xl bg-gradient-to-r from-rose-500/15 via-red-500/10 to-transparent border border-rose-500/30 text-xs">
-            <div className="w-9 h-9 rounded-xl bg-rose-500/20 text-rose-300 flex items-center justify-center shrink-0 border border-rose-500/30">
-              <Flame className="w-5 h-5 text-rose-400 animate-pulse" />
+        {hasLiveMatchOverall && !hideLiveAlert ? (
+          <div className="flex items-start sm:items-center gap-3 p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs">
+            <div className="w-9 h-9 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0 border border-rose-500/30">
+              <Flame className="w-5 h-5 text-rose-400" />
             </div>
             <div className="space-y-0.5">
-              <div className="flex items-center gap-2 font-black text-rose-300">
+              <div className="flex items-center gap-2 font-black text-rose-400">
                 <span>Match In Progress on Ground 1</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-rose-500/20 text-rose-200">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-rose-500/20 text-rose-300">
                   Live Action
                 </span>
               </div>
@@ -274,7 +276,7 @@ export function MatchFixturesCalendar({
               </p>
             </div>
           </div>
-        ) : fixtures.length > 0 ? (
+        ) : !hasLiveMatchOverall && !hideLiveAlert && fixtures.length > 0 ? (
           <div className="flex items-start sm:items-center gap-3 p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-yellow-500/5 to-transparent border border-amber-500/20 text-xs">
             <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-300 flex items-center justify-center shrink-0 border border-amber-500/30">
               <Clock className="w-5 h-5 text-amber-400" />
@@ -333,12 +335,12 @@ export function MatchFixturesCalendar({
                 <div
                   key={fixture.id}
                   className={cn(
-                    'p-4 rounded-2xl border transition-all hover:border-white/[0.18] relative flex flex-col justify-between gap-3 shadow-md',
+                    'p-4 rounded-2xl border transition-colors relative flex flex-col justify-between gap-3',
                     isLive
-                      ? 'bg-rose-950/20 border-rose-500/40 ring-1 ring-rose-500/20'
+                      ? 'bg-rose-500/10 border-rose-500/40'
                       : isKnockout
-                      ? 'bg-gradient-to-br from-amber-500/[0.08] via-card to-card border-amber-500/30'
-                      : 'bg-card/70 border-white/[0.08]'
+                      ? 'bg-amber-500/[0.06] border-amber-500/30'
+                      : 'bg-muted/25 border-border/80'
                   )}
                 >
                   {/* Top Header: Match Number + Status */}
@@ -372,7 +374,7 @@ export function MatchFixturesCalendar({
                     </div>
 
                     {/* VS Pill */}
-                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/[0.06] border border-white/[0.1] flex items-center justify-center font-bold text-[10px] sm:text-[11px] text-muted-foreground shrink-0">
+                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-muted border border-border flex items-center justify-center font-bold text-[10px] sm:text-[11px] text-muted-foreground shrink-0">
                       VS
                     </div>
 
@@ -421,9 +423,9 @@ export function MatchFixturesCalendar({
                   )}
 
                   {/* Bottom Footer: Timing & Action */}
-                  <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <div className="pt-2 border-t border-border/70 flex items-center justify-between gap-2 text-xs text-muted-foreground">
                     <div className="flex flex-col gap-0.5">
-                      <div className="flex items-center gap-1.5 font-medium text-slate-300">
+                      <div className="flex items-center gap-1.5 font-medium text-foreground">
                         <Clock className="w-3.5 h-3.5 text-amber-400" />
                         <span>
                           {fixture.scheduledDate || 'Date TBD'}
@@ -431,8 +433,8 @@ export function MatchFixturesCalendar({
                         </span>
                       </div>
                       {fixture.venue && (
-                        <div className="flex items-center gap-1 text-[11px] text-slate-400">
-                          <MapPin className="w-3 h-3 text-slate-400" />
+                        <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                          <MapPin className="w-3 h-3 text-muted-foreground" />
                           <span>{fixture.venue}</span>
                         </div>
                       )}
@@ -448,9 +450,9 @@ export function MatchFixturesCalendar({
                       >
                         <Play className="w-3 h-3" /> Launch Match
                       </Button>
-                    ) : isLive ? (
+                    ) : isLive && !hideLiveAlert ? (
                       <Link to="/">
-                        <Button variant="destructive" size="sm" className="h-8 text-xs font-bold gap-1.5 shadow-md animate-pulse">
+                        <Button variant="destructive" size="sm" className="h-8 text-xs font-bold gap-1.5">
                           <Radio className="w-3 h-3" /> Watch Live
                         </Button>
                       </Link>
