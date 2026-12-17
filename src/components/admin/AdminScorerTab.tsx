@@ -40,6 +40,7 @@ import { NoBallModal } from './NoBallModal';
 import { DismissalModal } from './DismissalModal';
 import { OverTransitionDialog } from './OverTransitionDialog';
 import { BallAuditModal } from './BallAuditModal';
+import { MiniLiveScoreCard } from './MiniLiveScoreCard';
 import { PlayerOfTheMatchModal } from '@/components/cricket/PlayerOfTheMatchModal';
 import { PlayerOfTheMatchData } from '@/lib/cricketTypes';
 
@@ -540,6 +541,14 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
         type={animation.type}
         teamName={animation.teamName}
         onComplete={clearAnimation}
+      />
+      <MiniLiveScoreCard
+        battingTeam={battingTeam}
+        currentInnings={currentInnings}
+        inningsNumber={match.currentInnings}
+        target={target}
+        runsNeeded={runsNeeded}
+        maxWickets={battingMaxWickets}
       />
       <div className="max-w-4xl mx-auto space-y-4">
         {/* Tournament Division Switcher */}
