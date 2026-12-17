@@ -5,6 +5,7 @@ import { Header } from '@/components/cricket/Header';
 import { Navigation } from '@/components/cricket/Navigation';
 import { ScoreCard } from '@/components/cricket/ScoreCard';
 import { LiveScoreHero } from '@/components/cricket/LiveScoreHero';
+import { MatchPredictionWidget } from '@/components/cricket/MatchPredictionWidget';
 import { MultiMatchLiveBar } from '@/components/cricket/MultiMatchLiveBar';
 import { BallTicker } from '@/components/cricket/BallTicker';
 import { OverTable } from '@/components/cricket/OverTable';
@@ -194,7 +195,15 @@ const Index = () => {
               />
             )}
 
-            {/* Live Match Info - Batsmen, Bowler, Run Rates, Full Scorecard */}
+            {/* Ball Ticker */}
+            <div className="rounded-2xl border border-white/[0.08] bg-card/85 backdrop-blur-md p-4 shadow-lg shadow-black/20">
+              <BallTicker balls={allBalls} />
+            </div>
+
+            {/* Fan Zone: Match Winner Prediction Poll */}
+            <MatchPredictionWidget match={match} team1={team1} team2={team2} />
+
+            {/* Live Match Info - CRR, Batsmen, Bowler, Full Scorecard */}
             {currentInnings && battingTeam && bowlingTeam && (
               <LiveMatchInfo
                 match={match}
@@ -205,11 +214,6 @@ const Index = () => {
                 team2={team2}
               />
             )}
-
-            {/* Ball Ticker */}
-            <div className="rounded-2xl border border-white/[0.08] bg-card/85 backdrop-blur-md p-4 shadow-lg shadow-black/20">
-              <BallTicker balls={allBalls} />
-            </div>
 
             {/* Live Ball-by-Ball Commentary Feed */}
             {currentInnings && battingTeam && bowlingTeam && (

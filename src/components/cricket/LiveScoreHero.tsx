@@ -2,8 +2,7 @@ import { Team, Innings, Match } from '@/lib/cricketTypes';
 import { TeamBadge } from './TeamBadge';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { Target, Zap, TrendingUp, Flame, MessageCircle } from 'lucide-react';
-import { MatchPredictionWidget } from './MatchPredictionWidget';
+import { Target, Zap, TrendingUp, Flame } from 'lucide-react';
 import { WhatsAppMatchCardModal } from './WhatsAppMatchCardModal';
 import { MATCH_CONSTANTS } from '@/lib/matchConstants';
 
@@ -183,9 +182,6 @@ export function LiveScoreHero({
         </span>
         <WhatsAppMatchCardModal match={match} team1={team1} team2={team2} />
       </div>
-
-      {/* Fan Zone: Match Winner Prediction Poll */}
-      <MatchPredictionWidget match={match} team1={team1} team2={team2} />
     </div>
   );
 }
