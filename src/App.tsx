@@ -14,6 +14,8 @@ import Index from "./pages/Index";
 
 // Lazy-loaded code-split pages for high performance
 const Admin = lazy(() => import("./pages/Admin"));
+const MatchesArchive = lazy(() => import("./pages/MatchesArchive"));
+const MatchDetail = lazy(() => import("./pages/MatchDetail"));
 const PointsTable = lazy(() => import("./pages/PointsTable"));
 const TournamentStructure = lazy(() => import("./pages/TournamentStructure"));
 const TeamStats = lazy(() => import("./pages/TeamStats"));
@@ -69,6 +71,8 @@ const App = () => (
                   {/* Public Auth & Tournament Spectator Routes */}
                   <Route path="/auth" element={<Auth />} />
                   <Route path="/" element={<Index />} />
+                  <Route path="/matches" element={<MatchesArchive />} />
+                  <Route path="/match/:id" element={<MatchDetail />} />
                   <Route path="/players" element={<PlayersDirectory />} />
                   <Route path="/players/:id" element={<PlayerProfile />} />
                   <Route path="/points" element={<PointsTable />} />

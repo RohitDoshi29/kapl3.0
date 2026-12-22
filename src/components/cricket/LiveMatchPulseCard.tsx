@@ -14,6 +14,7 @@ interface LiveMatchPulseCardProps {
   activeTournamentId: string;
   getTeam: (id: string) => Team | undefined;
   onOpenSchedule: () => void;
+  actionLabel?: string;
 }
 
 export function LiveMatchPulseCard({
@@ -22,6 +23,7 @@ export function LiveMatchPulseCard({
   activeTournamentId,
   getTeam,
   onOpenSchedule,
+  actionLabel = 'View Full Schedule & Leaders',
 }: LiveMatchPulseCardProps) {
   const honors = useTournamentHonors(activeTournamentId);
   const [nextFixture, setNextFixture] = useState<MatchFixture | null>(null);
@@ -216,7 +218,7 @@ export function LiveMatchPulseCard({
             >
               <span className="flex items-center gap-1.5">
                 <Flame className="w-3.5 h-3.5 text-primary" />
-                View Full Schedule & Leaders
+                {actionLabel}
               </span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Button>

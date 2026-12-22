@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { Match, Team, MATCH_TYPE_LABELS } from '@/lib/cricketTypes';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -27,11 +28,14 @@ export function MatchHistory({ matchHistory, getTeam, className, limit = 10 }: M
 
   return (
     <Card className={cn('broadcast-card overflow-hidden', className)}>
-      <CardHeader className="p-3.5 sm:p-4 border-b border-border/80 bg-muted/35">
+      <CardHeader className="p-3.5 sm:p-4 border-b border-border/80 bg-muted/35 flex flex-row items-center justify-between space-y-0">
         <CardTitle className="flex items-center gap-2 text-sm sm:text-base font-bold font-sans">
           <History className="w-4 h-4 text-primary shrink-0" />
           Recent Matches
         </CardTitle>
+        <Link to="/matches?status=completed" className="text-xs font-semibold text-primary hover:underline">
+          View All
+        </Link>
       </CardHeader>
       <CardContent className="p-0">
         <div className="overflow-x-auto">
@@ -54,14 +58,17 @@ export function MatchHistory({ matchHistory, getTeam, className, limit = 10 }: M
                 return (
                   <TableRow key={m.id}>
                     <TableCell className="py-2">
-                      <div className="space-y-1">
-                        <div className="font-medium text-xs md:text-sm">
+                      <Link to={`/match/${m.id}`} className="block space-y-1 group">
+                        <div className="font-medium text-xs md:text-sm group-hover:text-primary transition-colors">
                           {t1?.name} vs {t2?.name}
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <Badge variant="outline" className="text-[10px] px-1.5 py-0">
                             {MATCH_TYPE_LABELS[m.matchType]}
                           </Badge>
+                          <span className="text-[10px] font-semibold text-primary group-hover:underline">
+                            Scorecard
+                          </span>
                           {m.playerOfTheMatchName && (
                             <Badge variant="secondary" className="text-[9px] px-1.5 py-0 bg-amber-500/15 text-amber-300 border border-amber-500/30 gap-1 font-semibold">
                               <Trophy className="w-2.5 h-2.5 text-amber-400" />
@@ -69,7 +76,7 @@ export function MatchHistory({ matchHistory, getTeam, className, limit = 10 }: M
                             </Badge>
                           )}
                         </div>
-                      </div>
+                      </Link>
                     </TableCell>
                     <TableCell className="text-center py-2">
                       <div className="space-y-1">

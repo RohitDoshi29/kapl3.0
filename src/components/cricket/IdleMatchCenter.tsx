@@ -153,12 +153,24 @@ export function IdleMatchCenter({
 
         {/* Last Match Result or Quick Standings Spotlight */}
         {hasValidLastMatch && lastCompletedMatch && lastTeam1 && lastTeam2 ? (
-          <LastMatchResult
-            match={lastCompletedMatch}
-            team1={lastTeam1}
-            team2={lastTeam2}
-            winnerTeam={lastWinner}
-          />
+          <div className="flex flex-col gap-2">
+            <LastMatchResult
+              match={lastCompletedMatch}
+              team1={lastTeam1}
+              team2={lastTeam2}
+              winnerTeam={lastWinner}
+              className="flex-1"
+            />
+            <Link to={`/match/${lastCompletedMatch.id}`}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full min-h-[40px] rounded-xl font-bold text-xs justify-center"
+              >
+                Open Full Scorecard, Overs &amp; Graphs
+              </Button>
+            </Link>
+          </div>
         ) : (
           <Card className="broadcast-card overflow-hidden flex flex-col justify-between">
             <div className="px-4 py-2.5 border-b border-border/80 bg-muted/35 flex items-center gap-2 text-xs font-black uppercase tracking-wider text-muted-foreground">
@@ -230,9 +242,18 @@ export function IdleMatchCenter({
           <TournamentHonors tournamentId={activeTournamentId} showEmptyState />
         </TabsContent>
 
-        <TabsContent value="results" className="mt-0">
+        <TabsContent value="results" className="mt-0 space-y-3">
           {tournamentMatches.some((m) => m.status === 'completed') ? (
-            <MatchHistory matchHistory={tournamentMatches} getTeam={getTeam} limit={10} />
+            <>
+              <MatchHistory matchHistory={tournamentMatches} getTeam={getTeam} limit={10} />
+              <div className="flex justify-center">
+                <Link to="/matches?status=completed">
+                  <Button variant="outline" size="sm" className="min-h-[40px] text-xs font-bold">
+                    Browse All Completed Matches
+                  </Button>
+                </Link>
+              </div>
+            </>
           ) : (
             <Card className="broadcast-card">
               <CardContent className="py-10 text-center text-sm text-muted-foreground">

@@ -32,6 +32,31 @@ const saveStoredTeamMeta = (teamId: string, meta: {
   }
 };
 
+// Shared mapper keeping initial fetch and realtime match_history updates consistent
+const mapMatchHistoryRow = (h: Record<string, any>): Match => ({
+  id: h.id,
+  tournamentId: h.tournament_id || 'kapl-3-mens',
+  group: h.group as 'A' | 'B',
+  team1Id: h.team1_id,
+  team2Id: h.team2_id,
+  innings1: h.innings1,
+  innings2: h.innings2,
+  currentInnings: h.current_innings as 1 | 2,
+  status: h.status as 'setup' | 'live' | 'completed',
+  winner: h.winner,
+  matchType: (h.match_type || 'group') as MatchType,
+  playingPlayers: h.innings1?.meta?.playingPlayers || undefined,
+  superOver: h.innings1?.meta?.superOver || undefined,
+  isTied: h.innings1?.meta?.isTied || false,
+  createdAt: h.created_at || undefined,
+  completedAt: h.innings1?.meta?.completedAt || h.created_at || undefined,
+  playerOfTheMatchId: h.player_of_the_match_id || h.innings2?.potm?.id || h.innings1?.potm?.id || undefined,
+  playerOfTheMatchName: h.player_of_the_match_name || h.innings2?.potm?.name || h.innings1?.potm?.name || undefined,
+  playerOfTheMatchTeamId: h.player_of_the_match_team_id || h.innings2?.potm?.teamId || h.innings1?.potm?.teamId || undefined,
+  playerOfTheMatchReason: h.player_of_the_match_reason || h.innings2?.potm?.reason || h.innings1?.potm?.reason || undefined,
+  awards: h.awards || h.innings2?.potm?.awards || h.innings1?.potm?.awards || undefined,
+});
+
 // Helper to convert DB team to app Team
 const dbToTeam = (dbTeam: any): Team => {
   const meta = getStoredTeamMeta(dbTeam.id);
@@ -663,19 +688,7 @@ function initSharedRealtimeChannel() {
             .select('*')
             .order('created_at', { ascending: true });
           if (data) {
-            const mapped = data.map((h: any) => ({
-              id: h.id,
-              tournamentId: h.tournament_id || 'kapl-3-mens',
-              group: h.group as 'A' | 'B',
-              team1Id: h.team1_id,
-              team2Id: h.team2_id,
-              innings1: h.innings1,
-              innings2: h.innings2,
-              currentInnings: h.current_innings as 1 | 2,
-              status: h.status as 'setup' | 'live' | 'completed',
-              winner: h.winner,
-              matchType: (h.match_type || 'group') as MatchType,
-            }));
+            const mapped = data.map((h: Record<string, any>) => mapMatchHistoryRow(h));
             globalHistoryListeners.forEach(l => l(mapped));
           }
         }
@@ -1188,29 +1201,7 @@ export function useCricketStore(targetTournamentId?: string) {
         
         if (historyError) throw historyError;
         if (historyData && isMounted) {
-          setMatchHistory(historyData.map((h: any) => ({
-            id: h.id,
-            tournamentId: h.tournament_id || 'kapl-3-mens',
-            group: h.group as 'A' | 'B',
-            team1Id: h.team1_id,
-            team2Id: h.team2_id,
-            innings1: h.innings1,
-            innings2: h.innings2,
-            currentInnings: h.current_innings as 1 | 2,
-            status: h.status as 'setup' | 'live' | 'completed',
-            winner: h.winner,
-            matchType: (h.match_type || 'group') as MatchType,
-            playingPlayers: h.innings1?.meta?.playingPlayers || undefined,
-            superOver: h.innings1?.meta?.superOver || undefined,
-            isTied: h.innings1?.meta?.isTied || false,
-            createdAt: h.created_at || undefined,
-            completedAt: h.innings1?.meta?.completedAt || h.created_at || undefined,
-            playerOfTheMatchId: h.player_of_the_match_id || h.innings2?.potm?.id || h.innings1?.potm?.id || undefined,
-            playerOfTheMatchName: h.player_of_the_match_name || h.innings2?.potm?.name || h.innings1?.potm?.name || undefined,
-            playerOfTheMatchTeamId: h.player_of_the_match_team_id || h.innings2?.potm?.teamId || h.innings1?.potm?.teamId || undefined,
-            playerOfTheMatchReason: h.player_of_the_match_reason || h.innings2?.potm?.reason || h.innings1?.potm?.reason || undefined,
-            awards: h.awards || h.innings2?.potm?.awards || h.innings1?.potm?.awards || undefined,
-          })));
+          setMatchHistory(historyData.map((h: Record<string, any>) => mapMatchHistoryRow(h)));
         }
 
         if (isMounted) setIsLoaded(true);

@@ -280,14 +280,16 @@ export default function PointsTable() {
                             </Badge>
                           </TableCell>
                           <TableCell>
-                            <div className="flex items-center gap-1.5 md:gap-2">
+                            <Link to={`/match/${match.id}`} className="flex items-center gap-1.5 md:gap-2 hover:opacity-80 transition-opacity">
                               {team1 && <TeamBadge team={team1} size="sm" showName={false} />}
                               <span className="text-muted-foreground text-xs font-bold">vs</span>
                               {team2 && <TeamBadge team={team2} size="sm" showName={false} />}
-                            </div>
+                            </Link>
                           </TableCell>
                           <TableCell className="text-center font-mono text-xs md:text-sm whitespace-nowrap text-foreground font-semibold">
-                            {match.innings1?.runs || 0}/{match.innings1?.wickets || 0} - {match.innings2?.runs || 0}/{match.innings2?.wickets || 0}
+                            <Link to={`/match/${match.id}`} className="hover:text-primary hover:underline">
+                              {match.innings1?.runs || 0}/{match.innings1?.wickets || 0} - {match.innings2?.runs || 0}/{match.innings2?.wickets || 0}
+                            </Link>
                           </TableCell>
                           <TableCell>
                             {winner && <TeamBadge team={winner} size="sm" showName={false} />}

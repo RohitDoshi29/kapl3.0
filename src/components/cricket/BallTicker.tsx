@@ -5,6 +5,7 @@ interface BallTickerProps {
   balls: Ball[];
   overs?: Over[];
   currentOverNumber?: number;
+  compact?: boolean;
   className?: string;
 }
 
@@ -38,7 +39,13 @@ function getBallStyle(ball: Ball): string {
   return 'bg-card text-foreground border-border font-bold';
 }
 
-export function BallTicker({ balls, overs, currentOverNumber, className }: BallTickerProps) {
+export function BallTicker({
+  balls,
+  overs,
+  currentOverNumber,
+  compact = false,
+  className,
+}: BallTickerProps) {
   const hasOvers = Boolean(overs && overs.length > 0);
   const latestOver = hasOvers ? overs![overs!.length - 1] : null;
   const prevOver = hasOvers && overs!.length > 1 ? overs![overs!.length - 2] : null;
@@ -66,7 +73,9 @@ export function BallTicker({ balls, overs, currentOverNumber, className }: BallT
   return (
     <div
       className={cn(
-        'broadcast-card px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5',
+        compact
+          ? 'px-3.5 py-2 sm:px-5 border-t border-border/80 bg-muted/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2'
+          : 'broadcast-card px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5',
         className
       )}
     >

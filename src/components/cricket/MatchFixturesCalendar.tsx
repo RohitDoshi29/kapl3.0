@@ -456,6 +456,12 @@ export function MatchFixturesCalendar({
                           <Radio className="w-3 h-3" /> Watch Live
                         </Button>
                       </Link>
+                    ) : completedMatch ? (
+                      <Link to={`/match/${completedMatch.id}`}>
+                        <Button variant="outline" size="sm" className="h-8 text-xs font-bold">
+                          Full Scorecard
+                        </Button>
+                      </Link>
                     ) : null}
                   </div>
                 </div>

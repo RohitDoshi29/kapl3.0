@@ -12,6 +12,7 @@ interface LiveCommentaryFeedProps {
   battingTeam: Team;
   bowlingTeam: Team;
   inningsNumber?: 1 | 2;
+  isCompletedReplay?: boolean;
   className?: string;
 }
 
@@ -33,6 +34,7 @@ export function LiveCommentaryFeed({
   battingTeam,
   bowlingTeam,
   inningsNumber = 1,
+  isCompletedReplay = false,
   className,
 }: LiveCommentaryFeedProps) {
   const [filter, setFilter] = useState<'all' | 'boundaries' | 'wickets'>('all');
@@ -168,7 +170,9 @@ export function LiveCommentaryFeed({
             </div>
             <div className="min-w-0">
               <CardTitle className="text-sm sm:text-base font-bold flex items-center gap-2 font-sans">
-                <span className="truncate">Ball-by-Ball Commentary</span>
+                <span className="truncate">
+                  {isCompletedReplay ? 'Ball-by-Ball Replay' : 'Ball-by-Ball Commentary'}
+                </span>
                 <Badge variant="outline" className="text-[10px] uppercase tracking-wider font-bold shrink-0">
                   Inn {inningsNumber}
                 </Badge>
