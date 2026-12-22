@@ -70,7 +70,7 @@ export function MatchStrip({ activeMatchId, className }: MatchStripProps) {
         key={m.id}
         to={isLive ? '/' : `/match/${m.id}`}
         className={cn(
-          'shrink-0 w-[280px] sm:w-[304px] rounded-xl border bg-card px-4 py-3 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'shrink-0 w-[320px] sm:w-[376px] rounded-2xl border bg-card px-5 py-4 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           isActive
             ? 'border-primary ring-1 ring-primary/40 bg-primary/5'
             : isLive
@@ -78,14 +78,14 @@ export function MatchStrip({ activeMatchId, className }: MatchStripProps) {
             : 'border-border'
         )}
       >
-        <div className="flex items-center justify-between gap-2 text-[11px] font-semibold mb-2.5">
+        <div className="flex items-center justify-between gap-2 text-xs font-semibold mb-3">
           <span className="text-muted-foreground uppercase tracking-wide truncate">
             {MATCH_TYPE_LABELS[m.matchType]}
             {m.matchType === 'group' && m.group ? ` • Grp ${m.group}` : ''}
           </span>
           {isLive ? (
             <span className="inline-flex items-center gap-1.5 text-rose-400 font-black uppercase shrink-0">
-              <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
               Live
             </span>
           ) : (
@@ -93,35 +93,35 @@ export function MatchStrip({ activeMatchId, className }: MatchStripProps) {
           )}
         </div>
 
-        <div className="space-y-2 tabular-nums text-sm">
-          <div className="flex items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <TeamBadge team={firstTeam} size="sm" showName={false} className="w-7 h-7 shrink-0 [&>div]:w-7 [&>div]:h-7 [&>div>span]:text-[11px]" />
+        <div className="space-y-3 tabular-nums text-base">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <TeamBadge team={firstTeam} size="sm" showName={false} className="w-9 h-9 shrink-0 [&>div]:w-9 [&>div]:h-9 [&>div>span]:text-xs" />
               <span className="font-bold text-foreground truncate">
                 {getShortTeamLabel(firstTeam)}
               </span>
             </div>
-            <span className="text-base font-bold text-foreground shrink-0">
+            <span className="text-xl font-black text-foreground shrink-0">
               {inn1 ? `${inn1.runs}/${inn1.wickets}` : '-'}
               {inn1 && (
-                <span className="text-xs font-normal text-muted-foreground ml-1">
+                <span className="text-sm font-normal text-muted-foreground ml-1.5">
                   ({inn1.currentOver}.{inn1.currentBall})
                 </span>
               )}
             </span>
           </div>
 
-          <div className="flex items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <TeamBadge team={secondTeam} size="sm" showName={false} className="w-7 h-7 shrink-0 [&>div]:w-7 [&>div]:h-7 [&>div>span]:text-[11px]" />
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <TeamBadge team={secondTeam} size="sm" showName={false} className="w-9 h-9 shrink-0 [&>div]:w-9 [&>div]:h-9 [&>div>span]:text-xs" />
               <span className="font-bold text-foreground truncate">
                 {getShortTeamLabel(secondTeam)}
               </span>
             </div>
-            <span className="text-base font-bold text-foreground shrink-0">
+            <span className="text-xl font-black text-foreground shrink-0">
               {inn2 ? `${inn2.runs}/${inn2.wickets}` : isLive ? 'Yet to bat' : '-'}
               {inn2 && (
-                <span className="text-xs font-normal text-muted-foreground ml-1">
+                <span className="text-sm font-normal text-muted-foreground ml-1.5">
                   ({inn2.currentOver}.{inn2.currentBall})
                 </span>
               )}
@@ -129,7 +129,7 @@ export function MatchStrip({ activeMatchId, className }: MatchStripProps) {
           </div>
         </div>
 
-        <div className="mt-2.5 pt-2 border-t border-border/60 text-xs font-semibold truncate text-muted-foreground">
+        <div className="mt-3 pt-2.5 border-t border-border/60 text-sm font-semibold truncate text-muted-foreground">
           {isLive ? <span className="text-primary font-bold">{resultText}</span> : resultText}
         </div>
       </Link>
@@ -138,8 +138,8 @@ export function MatchStrip({ activeMatchId, className }: MatchStripProps) {
 
   return (
     <div className={cn('w-full border-b border-border bg-muted/25', className)}>
-      <div className="max-w-6xl mx-auto px-3 sm:px-4 py-3">
-        <div className="flex items-stretch gap-3 overflow-x-auto scrollbar-hide pb-0.5">
+      <div className="max-w-6xl mx-auto px-3 sm:px-4 py-4">
+        <div className="flex items-stretch gap-3.5 overflow-x-auto scrollbar-hide pb-0.5">
           {liveMatch && renderMatchCard(liveMatch, true)}
           {completedMatches.map((m) => renderMatchCard(m, false))}
 
@@ -150,9 +150,9 @@ export function MatchStrip({ activeMatchId, className }: MatchStripProps) {
               <Link
                 key={fixture.id}
                 to="/matches?status=scheduled"
-                className="shrink-0 w-[250px] sm:w-[270px] rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:border-primary/40 flex flex-col justify-between"
+                className="shrink-0 w-[280px] sm:w-[320px] rounded-2xl border border-border bg-card px-5 py-4 transition-colors hover:border-primary/40 flex flex-col justify-between"
               >
-                <div className="flex items-center justify-between gap-2 text-[11px] font-semibold mb-2.5">
+                <div className="flex items-center justify-between gap-2 text-xs font-semibold mb-3">
                   <span className="text-muted-foreground uppercase tracking-wide truncate">
                     {fixture.matchType !== 'group'
                       ? MATCH_TYPE_LABELS[fixture.matchType]
@@ -161,12 +161,12 @@ export function MatchStrip({ activeMatchId, className }: MatchStripProps) {
                   <span className="text-amber-400 font-bold uppercase shrink-0">Upcoming</span>
                 </div>
 
-                <div className="space-y-2 text-sm font-bold text-foreground">
+                <div className="space-y-2.5 text-base font-bold text-foreground">
                   <div className="truncate">{t1 ? getShortTeamLabel(t1) : fixture.team1Id}</div>
                   <div className="truncate">{t2 ? getShortTeamLabel(t2) : fixture.team2Id}</div>
                 </div>
 
-                <div className="mt-2.5 pt-2 border-t border-border/60 text-xs text-muted-foreground truncate">
+                <div className="mt-3 pt-2.5 border-t border-border/60 text-sm text-muted-foreground truncate">
                   {fixture.scheduledDate || 'Date TBD'}
                   {fixture.scheduledTime ? ` • ${fixture.scheduledTime}` : ''}
                 </div>
@@ -176,10 +176,10 @@ export function MatchStrip({ activeMatchId, className }: MatchStripProps) {
 
           <Link
             to="/matches"
-            className="shrink-0 w-[132px] sm:w-[144px] rounded-xl border border-dashed border-border bg-card/60 hover:bg-muted/60 hover:border-primary/40 transition-colors flex flex-col items-center justify-center gap-1.5 px-3 text-center"
+            className="shrink-0 w-[160px] sm:w-[180px] rounded-2xl border border-dashed border-border bg-card/60 hover:bg-muted/60 hover:border-primary/40 transition-colors flex flex-col items-center justify-center gap-2 px-4 text-center"
           >
-            <span className="text-sm font-bold text-foreground">All Matches</span>
-            <ChevronRight className="w-5 h-5 text-primary" />
+            <span className="text-base font-bold text-foreground">All Matches</span>
+            <ChevronRight className="w-6 h-6 text-primary" />
           </Link>
         </div>
       </div>
