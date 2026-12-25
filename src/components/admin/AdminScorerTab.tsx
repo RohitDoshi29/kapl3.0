@@ -332,14 +332,35 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
             </div>
             
             <div className="grid gap-3">
-              <Button
-                size="lg"
-                className="w-full h-14 text-lg gap-2 bg-gradient-to-r from-primary to-accent"
-                onClick={() => startSuperOver()}
-              >
-                <span className="text-xl">⚡</span>
-                Start Super Over
-              </Button>
+              {team1 && team2 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <Button
+                    size="lg"
+                    className="h-14 text-sm sm:text-base font-bold gap-2 bg-gradient-to-r from-primary to-amber-500 text-black"
+                    onClick={() => startSuperOver(team1.id)}
+                  >
+                    <Zap className="w-4 h-4" />
+                    Super Over ({team1.shortName || team1.name} Bats 1st)
+                  </Button>
+                  <Button
+                    size="lg"
+                    className="h-14 text-sm sm:text-base font-bold gap-2 bg-gradient-to-r from-primary to-amber-500 text-black"
+                    onClick={() => startSuperOver(team2.id)}
+                  >
+                    <Zap className="w-4 h-4" />
+                    Super Over ({team2.shortName || team2.name} Bats 1st)
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  size="lg"
+                  className="w-full h-14 text-lg gap-2 bg-gradient-to-r from-primary to-accent"
+                  onClick={() => startSuperOver()}
+                >
+                  <Zap className="w-5 h-5" />
+                  Start Super Over
+                </Button>
+              )}
               
               <AlertDialog>
                 <AlertDialogTrigger asChild>
@@ -954,6 +975,16 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
                 : `${currentInnings.runs < (match?.innings1?.runs || 0) ? bowlingTeam?.name : battingTeam?.name} wins! Click End Match to finalize results.`}
             </p>
             <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+              {currentInnings.runs === match?.innings1?.runs && (
+                <Button
+                  size="lg"
+                  className="bg-amber-500 hover:bg-amber-400 text-black font-extrabold px-6 shadow-md"
+                  onClick={() => startSuperOver(match?.team2Id)}
+                >
+                  <Zap className="w-5 h-5 mr-2" />
+                  Start Super Over
+                </Button>
+              )}
               <Button
                 size="lg"
                 className="bg-blue-600 hover:bg-blue-500 text-white font-extrabold px-6 shadow-md"

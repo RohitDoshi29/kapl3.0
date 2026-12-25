@@ -508,21 +508,101 @@ export function MatchCenterView({
             </div>
           </div>
 
-          {/* Super Over mini box when present */}
-          {match.superOver && (
-            <div className="rounded-lg bg-amber-500/10 border border-amber-500/30 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
-              <span className="font-bold text-amber-400 uppercase">Super Over</span>
-              <div className="flex items-center gap-3 font-semibold text-foreground">
-                <span>
-                  {getShortTeamLabel(team1)}: {match.superOver.innings1?.runs || 0}/{match.superOver.innings1?.wickets || 0}
-                </span>
-                <span className="text-muted-foreground">vs</span>
-                <span>
-                  {getShortTeamLabel(team2)}: {match.superOver.innings2?.runs || 0}/{match.superOver.innings2?.wickets || 0}
-                </span>
+          {/* Super Over detailed box (live & completed replay) */}
+          {match.superOver && (() => {
+            const so1 = match.superOver.innings1;
+            const so2 = match.superOver.innings2;
+            const so1Team = so1 ? resolveInningsTeams(so1, team1, team2).battingTeam : team1;
+            const so2Team = so2
+              ? resolveInningsTeams(so2, team1, team2).battingTeam
+              : so1Team.id === team1.id
+              ? team2
+              : team1;
+            const soTarget =
+              match.superOver.currentInnings === 2 && so1 ? so1.runs + 1 : null;
+            const soBallsLeft = so2 ? Math.max(0, 6 - (so2.currentBall || 0)) : 6;
+            const soNeeded = soTarget !== null && so2 ? Math.max(0, soTarget - so2.runs) : null;
+
+            return (
+              <div className="rounded-xl bg-amber-500/10 border border-amber-500/35 p-3 space-y-2.5 text-xs tabular-nums">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-black text-amber-400 uppercase tracking-wider">
+                    <Zap className="w-3.5 h-3.5" />
+                    Super Over ({MATCH_CONSTANTS.SUPER_OVER_OVERS} ov | {MATCH_CONSTANTS.SUPER_OVER_WICKETS} wkts)
+                  </span>
+                  {match.status === 'super_over' && soTarget !== null && soNeeded !== null && (
+                    <span className="font-bold text-foreground">
+                      {soNeeded <= 0
+                        ? 'Target reached!'
+                        : `Target ${soTarget} • Need ${soNeeded} off ${soBallsLeft}b`}
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="rounded-lg bg-card/90 border border-border/80 px-3 py-2 space-y-1.5">
+                    <div className="flex items-center justify-between font-bold text-foreground">
+                      <span>{getShortTeamLabel(so1Team)}</span>
+                      <span>
+                        {so1?.runs || 0}/{so1?.wickets || 0}{' '}
+                        <span className="font-normal text-muted-foreground">
+                          ({so1?.currentOver || 0}.{so1?.currentBall || 0})
+                        </span>
+                      </span>
+                    </div>
+                    {so1?.overs?.[0]?.balls && so1.overs[0].balls.length > 0 && (
+                      <div className="flex flex-wrap gap-1">
+                        {so1.overs[0].balls.map((ball) => (
+                          <span
+                            key={ball.id}
+                            className={cn(
+                              'min-w-6 h-6 px-1 rounded border flex items-center justify-center text-[10px] font-mono',
+                              getBallPillClass(ball)
+                            )}
+                          >
+                            {getBallLabel(ball)}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-lg bg-card/90 border border-border/80 px-3 py-2 space-y-1.5">
+                    <div className="flex items-center justify-between font-bold text-foreground">
+                      <span>{getShortTeamLabel(so2Team)}</span>
+                      <span>
+                        {so2 ? (
+                          <>
+                            {so2.runs}/{so2.wickets}{' '}
+                            <span className="font-normal text-muted-foreground">
+                              ({so2.currentOver}.{so2.currentBall})
+                            </span>
+                          </>
+                        ) : (
+                          <span className="font-normal text-muted-foreground">Yet to bat</span>
+                        )}
+                      </span>
+                    </div>
+                    {so2?.overs?.[0]?.balls && so2.overs[0].balls.length > 0 && (
+                      <div className="flex flex-wrap gap-1">
+                        {so2.overs[0].balls.map((ball) => (
+                          <span
+                            key={ball.id}
+                            className={cn(
+                              'min-w-6 h-6 px-1 rounded border flex items-center justify-center text-[10px] font-mono',
+                              getBallPillClass(ball)
+                            )}
+                          >
+                            {getBallLabel(ball)}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Status / Result & Rates Bar */}
           <div className="pt-2 border-t border-border/70 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm tabular-nums">

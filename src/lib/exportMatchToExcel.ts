@@ -532,9 +532,21 @@ function buildMatchWorkbook(
   ];
 
   if (match.superOver) {
+    const so1BatTeam = match.superOver.innings1
+      ? match.superOver.innings1.battingTeamId === team2.id
+        ? team2
+        : team1
+      : team1;
+    const so2BatTeam = match.superOver.innings2
+      ? match.superOver.innings2.battingTeamId === team1.id
+        ? team1
+        : team2
+      : so1BatTeam.id === team1.id
+      ? team2
+      : team1;
     summaryData.push([
       'Super Over (Inn 1)',
-      team1.name,
+      so1BatTeam.name,
       `${match.superOver.innings1?.runs || 0}/${match.superOver.innings1?.wickets || 0}`,
       `${match.superOver.innings1?.currentOver || 0}.${match.superOver.innings1?.currentBall || 0}`,
       '-',
@@ -542,7 +554,7 @@ function buildMatchWorkbook(
     ]);
     summaryData.push([
       'Super Over (Inn 2)',
-      team2.name,
+      so2BatTeam.name,
       `${match.superOver.innings2?.runs || 0}/${match.superOver.innings2?.wickets || 0}`,
       `${match.superOver.innings2?.currentOver || 0}.${match.superOver.innings2?.currentBall || 0}`,
       '-',
@@ -923,9 +935,15 @@ function createPlayerSummarySheet(
 
 function createSuperOverSheet(workbook: XLSX.WorkBook, match: Match, team1: Team, team2: Team) {
   if (!match.superOver) return;
+  const so1 = match.superOver.innings1;
+  const so2 = match.superOver.innings2;
+  const so1Bat = so1 ? (so1.battingTeamId === team2.id ? team2 : team1) : team1;
+  const so1Bowl = so1Bat.id === team1.id ? team2 : team1;
+  const so2Bat = so2 ? (so2.battingTeamId === team1.id ? team1 : team2) : so1Bowl;
+  const so2Bowl = so2Bat.id === team1.id ? team2 : team1;
   const rows: (string | number)[][] = [['SUPER OVER SCORECARD'], ['']];
-  appendInningsBallRows(rows, match.superOver.innings1, team1, team2, 'SUPER OVER — 1ST INNINGS');
-  appendInningsBallRows(rows, match.superOver.innings2, team2, team1, 'SUPER OVER — 2ND INNINGS');
+  appendInningsBallRows(rows, so1, so1Bat, so1Bowl, 'SUPER OVER — 1ST INNINGS');
+  appendInningsBallRows(rows, so2, so2Bat, so2Bowl, 'SUPER OVER — 2ND INNINGS');
 
   const sheet = XLSX.utils.aoa_to_sheet(rows);
   sheet['!cols'] = [

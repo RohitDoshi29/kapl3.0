@@ -2337,23 +2337,27 @@ export function useCricketStore(targetTournamentId?: string) {
     const team2Runs = match.innings2?.runs || 0;
     
     // Check for tie (unless forceTie is true, which means end as tie without super over)
-    const isTied = team1Runs === team2Runs && team2Runs > 0;
+    const isTied = team1Runs === team2Runs && Boolean(match.innings1 && match.innings2);
     
     if (isTied && !forceTie && !match.superOver) {
       // Mark match as tied - prompt for super over
       match.isTied = true;
       const newState = { currentMatch: match, lastAction: null };
       setMatchState(newState);
-      await saveMatchState(newState);
+      await saveMatchState(newState, match.tournamentId);
       toast.info('Match tied! Start a Super Over or end as tie.');
       return;
     }
     
-    // If ending super over, determine winner from super over
+    // If ending super over, determine winner from actual Super Over innings battingTeamIds
     if (match.superOver?.completed) {
-      const so1Runs = match.superOver.innings1?.runs || 0;
-      const so2Runs = match.superOver.innings2?.runs || 0;
-      match.winner = so1Runs > so2Runs ? match.team1Id : so2Runs > so1Runs ? match.team2Id : null;
+      const so1 = match.superOver.innings1;
+      const so2 = match.superOver.innings2;
+      const so1Runs = so1?.runs || 0;
+      const so2Runs = so2?.runs || 0;
+      const so1Team = so1?.battingTeamId || match.team1Id;
+      const so2Team = so2?.battingTeamId || match.team2Id;
+      match.winner = so1Runs > so2Runs ? so1Team : so2Runs > so1Runs ? so2Team : null;
     } else {
       match.winner = team1Runs > team2Runs ? match.team1Id : team2Runs > team1Runs ? match.team2Id : null;
     }
@@ -2599,15 +2603,24 @@ export function useCricketStore(targetTournamentId?: string) {
     }
   }, [matchState, effectiveTournamentId]);
 
-  // Start a super over
-  const startSuperOver = useCallback(async () => {
+  // Start (or restart) a super over for either tournament
+  const startSuperOver = useCallback(async (firstBattingTeamId?: string) => {
     if (!matchState.currentMatch) return;
     
     const match = { ...matchState.currentMatch };
+    const batFirstId =
+      firstBattingTeamId === match.team1Id || firstBattingTeamId === match.team2Id
+        ? firstBattingTeamId
+        : match.team2Id;
+    const bowlFirstId = batFirstId === match.team1Id ? match.team2Id : match.team1Id;
+    const batFirstTeam =
+      teams.find(t => t.id === batFirstId) ||
+      DEFAULT_TEAMS.find(t => t.id === batFirstId) ||
+      DEFAULT_WOMENS_TEAMS.find(t => t.id === batFirstId);
     
     // Initialize super over
     match.superOver = {
-      innings1: createInnings(match.team1Id, match.team2Id),
+      innings1: createInnings(batFirstId, bowlFirstId),
       innings2: null,
       currentInnings: 1,
       completed: false,
@@ -2617,10 +2630,10 @@ export function useCricketStore(targetTournamentId?: string) {
     
     const newState = { currentMatch: match, lastAction: null };
     setMatchState(newState);
-    await saveMatchState(newState);
+    await saveMatchState(newState, match.tournamentId);
     
-    toast.success('Super Over started! Team 1 batting first.');
-  }, [matchState, saveMatchState]);
+    toast.success(`Super Over started! ${batFirstTeam?.name || 'Team'} batting first.`);
+  }, [matchState, saveMatchState, teams]);
 
   // Switch super over innings
   const switchSuperOverInnings = useCallback(async () => {
@@ -2628,9 +2641,15 @@ export function useCricketStore(targetTournamentId?: string) {
     
     const match = { ...matchState.currentMatch };
     const superOver = { ...match.superOver! };
+    const so1BatId = superOver.innings1?.battingTeamId || match.team1Id;
+    const so2BatId = so1BatId === match.team1Id ? match.team2Id : match.team1Id;
+    const so2BatTeam =
+      teams.find(t => t.id === so2BatId) ||
+      DEFAULT_TEAMS.find(t => t.id === so2BatId) ||
+      DEFAULT_WOMENS_TEAMS.find(t => t.id === so2BatId);
     
     if (superOver.currentInnings === 1) {
-      superOver.innings2 = createInnings(match.team2Id, match.team1Id);
+      superOver.innings2 = createInnings(so2BatId, so1BatId);
       superOver.currentInnings = 2;
     }
     
@@ -2638,10 +2657,10 @@ export function useCricketStore(targetTournamentId?: string) {
     
     const newState = { currentMatch: match, lastAction: null };
     setMatchState(newState);
-    await saveMatchState(newState);
+    await saveMatchState(newState, match.tournamentId);
     
-    toast.success('Super Over innings switched! Team 2 batting.');
-  }, [matchState, saveMatchState]);
+    toast.success(`Super Over innings switched! ${so2BatTeam?.name || 'Team'} batting.`);
+  }, [matchState, saveMatchState, teams]);
 
   // Add ball in super over
   const addSuperOverBall = useCallback(async (runs: number, isWicket = false, isWide = false, isNoBall = false) => {
@@ -2722,8 +2741,9 @@ export function useCricketStore(targetTournamentId?: string) {
       innings.bowlerStats = bowlerStats;
     }
 
-    // Rotate strike on odd runs
-    if (totalRuns % 2 === 1 && innings.currentBatsmanId && innings.nonStrikerBatsmanId) {
+    // Rotate strike on odd runs off the bat/running (not plain 1Wd or 1Nb)
+    const runsForRotation = isNoBall || isWide ? Math.max(0, runs - (isWide ? 1 : 0)) : totalRuns;
+    if (runsForRotation % 2 === 1 && innings.currentBatsmanId && innings.nonStrikerBatsmanId) {
       const temp = innings.currentBatsmanId;
       innings.currentBatsmanId = innings.nonStrikerBatsmanId;
       innings.nonStrikerBatsmanId = temp;
@@ -2767,7 +2787,7 @@ export function useCricketStore(targetTournamentId?: string) {
     };
     
     setMatchState(newState);
-    await saveMatchState(newState);
+    await saveMatchState(newState, match.tournamentId);
   }, [matchState, saveMatchState]);
 
   // Select batsman for super over
@@ -2805,7 +2825,7 @@ export function useCricketStore(targetTournamentId?: string) {
     
     const newState = { currentMatch: match, lastAction: null };
     setMatchState(newState);
-    await saveMatchState(newState);
+    await saveMatchState(newState, match.tournamentId);
   }, [matchState, saveMatchState]);
 
   // Select bowler for super over
@@ -2835,7 +2855,7 @@ export function useCricketStore(targetTournamentId?: string) {
     
     const newState = { currentMatch: match, lastAction: null };
     setMatchState(newState);
-    await saveMatchState(newState);
+    await saveMatchState(newState, match.tournamentId);
   }, [matchState, saveMatchState]);
 
   // End super over (mark as completed)
@@ -2849,7 +2869,7 @@ export function useCricketStore(targetTournamentId?: string) {
     
     const newState = { currentMatch: match, lastAction: null };
     setMatchState(newState);
-    await saveMatchState(newState);
+    await saveMatchState(newState, match.tournamentId);
   }, [matchState, saveMatchState]);
 
   const getTeamStats = useCallback((tournamentId?: string): TeamStats[] => {
