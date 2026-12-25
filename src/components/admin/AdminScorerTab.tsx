@@ -602,6 +602,11 @@ export default function AdminScorerTab({ onNavigateToSetup }: AdminScorerTabProp
               <div className="text-4xl font-bold">
                 {currentInnings.runs}/{currentInnings.wickets}
               </div>
+              {(currentInnings.carryoverRuns || 0) > 0 && (
+                <Badge variant="outline" className="text-[11px] font-bold text-primary border-primary/40 mt-1">
+                  Incl. +{currentInnings.carryoverRuns} carryover lead
+                </Badge>
+              )}
               <div className="text-muted-foreground">
                 ({currentInnings.currentOver}.{currentInnings.currentBall} ov)
               </div>

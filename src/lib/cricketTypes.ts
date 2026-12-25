@@ -187,6 +187,7 @@ export interface Innings {
   bowlerStats: Record<string, BowlerStats>;
   battingOrder: string[]; // Player IDs in batting order
   isFreeHit?: boolean;
+  carryoverRuns?: number; // Women's 2-match series starting run lead (excluded from player/bowler/extras stats)
 }
 
 export type MatchType = 'group' | 'semi_final_1' | 'semi_final_2' | 'final';
@@ -237,6 +238,13 @@ export interface PlayerOfTheMatchData {
   awards?: MatchAward[];
 }
 
+export interface MatchCarryover {
+  teamId: string;
+  runs: number;
+  sourceMatchId?: string;
+  seriesLeg?: 1 | 2;
+}
+
 export interface Match {
   id: string;
   tournamentId?: string;
@@ -254,6 +262,8 @@ export interface Match {
   lastOverBowlerId?: string;
   superOver?: SuperOver;
   isTied?: boolean;
+  carryover?: MatchCarryover;
+  seriesLeg?: 1 | 2;
   playerOfTheMatchId?: string;
   playerOfTheMatchName?: string;
   playerOfTheMatchTeamId?: string;

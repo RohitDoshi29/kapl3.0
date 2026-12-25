@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Match, Innings, Team, MatchFixture } from '@/lib/cricketTypes';
 import { MATCH_CONSTANTS, getMaxWicketsForPlayingCount } from '@/lib/matchConstants';
 import { getStoredFixtures, fetchTournamentFixtures } from '@/lib/fixturesData';
+import { getScoredRuns } from '@/lib/matchAnalytics';
 import { useTournamentHonors } from '@/hooks/useTournamentHonors';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -57,7 +58,8 @@ export function LiveMatchPulseCard({
 
   const totalMatchBalls = MATCH_CONSTANTS.MAX_OVERS * 6;
   const ballsRemaining = Math.max(0, totalMatchBalls - totalBalls);
-  const crr = totalBalls > 0 ? ((currentInnings.runs / totalBalls) * 6).toFixed(2) : '0.00';
+  const scoredRuns = getScoredRuns(currentInnings);
+  const crr = totalBalls > 0 ? ((scoredRuns / totalBalls) * 6).toFixed(2) : '0.00';
 
   const isSecond = match.currentInnings === 2 && match.innings1;
   const target = isSecond ? match.innings1!.runs + 1 : null;
@@ -81,7 +83,10 @@ export function LiveMatchPulseCard({
     });
   });
 
-  const projectedScore = Math.round((totalBalls > 0 ? (currentInnings.runs / totalBalls) * 6 : 0) * MATCH_CONSTANTS.MAX_OVERS);
+  const projectedScore = Math.round(
+    (currentInnings.carryoverRuns || 0) +
+      (totalBalls > 0 ? (scoredRuns / totalBalls) * 6 : 0) * MATCH_CONSTANTS.MAX_OVERS
+  );
 
   return (
     <div className="space-y-4">

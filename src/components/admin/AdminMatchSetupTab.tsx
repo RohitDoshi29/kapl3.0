@@ -5,6 +5,7 @@ import { TournamentSwitcher } from '@/components/cricket/TournamentSwitcher';
 import { TeamBadge } from '@/components/cricket/TeamBadge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -17,7 +18,8 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import { PlayCircle, AlertCircle, Trophy, Users, UserCheck, Trash2 } from 'lucide-react';
-import { MatchType, MATCH_TYPE_LABELS, MatchFixture } from '@/lib/cricketTypes';
+import { MatchType, MATCH_TYPE_LABELS, MatchFixture, MatchCarryover } from '@/lib/cricketTypes';
+import { detectWomensSeriesCarryover } from '@/lib/matchAnalytics';
 import { MATCH_CONSTANTS } from '@/lib/matchConstants';
 import { Badge } from '@/components/ui/badge';
 import { MatchFixturesCalendar } from '@/components/cricket/MatchFixturesCalendar';
@@ -45,8 +47,13 @@ export default function AdminMatchSetupTab({
   onClearPreselectedFixture
 }: AdminMatchSetupTabProps) {
   const { activeTournamentId, currentTournament } = useTournament();
-  const { getTeamsByGroup, getTeam, startMatch, abandonMatch, matchState, teams } = useCricketStore(activeTournamentId);
+  const { getTeamsByGroup, getTeam, startMatch, abandonMatch, matchState, teams, matchHistory } = useCricketStore(activeTournamentId);
+  const isWomens = activeTournamentId === 'kapl-3-womens';
   const [selectedFixture, setSelectedFixture] = useState<MatchFixture | null>(preselectedFixture || null);
+  const [carryoverTeamId, setCarryoverTeamId] = useState<string>('');
+  const [carryoverRuns, setCarryoverRuns] = useState<number>(0);
+  const [carryoverSourceMatchId, setCarryoverSourceMatchId] = useState<string | undefined>(undefined);
+  const [detectedSeriesLeg, setDetectedSeriesLeg] = useState<1 | 2>(1);
   const [selectedGroup, setSelectedGroup] = useState<'A' | 'B'>('A');
   const [team1Id, setTeam1Id] = useState<string>('');
   const [team2Id, setTeam2Id] = useState<string>('');
@@ -82,12 +89,39 @@ export default function AdminMatchSetupTab({
     return [...prev, playerId];
   };
 
-  const groupTeams = getTeamsByGroup(selectedGroup, activeTournamentId);
   const tournamentTeams = teams.filter(t => (t.tournamentId || 'kapl-3-mens') === activeTournamentId);
+  // Women's teams sit in Group A and Group B respectively, so expose both teams in Leg 1 / Group dropdowns
+  const groupTeams = isWomens ? tournamentTeams : getTeamsByGroup(selectedGroup, activeTournamentId);
   const team1 = team1Id ? getTeam(team1Id) : null;
   const team2 = team2Id ? getTeam(team2Id) : null;
   const knockoutTeam1 = knockoutTeam1Id ? getTeam(knockoutTeam1Id) : null;
   const knockoutTeam2 = knockoutTeam2Id ? getTeam(knockoutTeam2Id) : null;
+
+  // Auto-detect Match 1 lead for Women's 2-match carryover format
+  useEffect(() => {
+    if (!isWomens) {
+      setCarryoverTeamId('');
+      setCarryoverRuns(0);
+      setCarryoverSourceMatchId(undefined);
+      setDetectedSeriesLeg(1);
+      return;
+    }
+
+    const activeT1 = matchType === 'knockout' ? knockoutTeam1Id : team1Id;
+    const activeT2 = matchType === 'knockout' ? knockoutTeam2Id : team2Id;
+    if (!activeT1 || !activeT2 || activeT1 === activeT2) return;
+
+    const detected = detectWomensSeriesCarryover(matchHistory, activeT1, activeT2, activeTournamentId);
+    setDetectedSeriesLeg(detected.seriesLeg);
+    setCarryoverSourceMatchId(detected.suggestedCarryover?.sourceMatchId);
+    if (detected.suggestedCarryover && detected.suggestedCarryover.runs > 0) {
+      setCarryoverTeamId(detected.suggestedCarryover.teamId);
+      setCarryoverRuns(detected.suggestedCarryover.runs);
+    } else {
+      setCarryoverTeamId(activeT1);
+      setCarryoverRuns(0);
+    }
+  }, [isWomens, matchType, team1Id, team2Id, knockoutTeam1Id, knockoutTeam2Id, matchHistory, activeTournamentId]);
 
   const handleSelectFixture = (fixture: MatchFixture) => {
     setSelectedFixture(fixture);
@@ -197,7 +231,26 @@ export default function AdminMatchSetupTab({
       [team1Id]: team1PlayingPlayers,
       [team2Id]: team2PlayingPlayers,
     };
-    await startMatch(selectedGroup, battingTeamId, bowlingTeamId, 'group', playingPlayers, activeTournamentId, selectedFixture?.id);
+    const carryoverPayload: MatchCarryover | null =
+      isWomens && carryoverRuns > 0 && carryoverTeamId
+        ? {
+            teamId: carryoverTeamId,
+            runs: Math.round(carryoverRuns),
+            sourceMatchId: carryoverSourceMatchId,
+            seriesLeg: detectedSeriesLeg,
+          }
+        : null;
+    await startMatch(
+      selectedGroup,
+      battingTeamId,
+      bowlingTeamId,
+      'group',
+      playingPlayers,
+      activeTournamentId,
+      selectedFixture?.id,
+      carryoverPayload,
+      isWomens ? detectedSeriesLeg : undefined
+    );
     toast.success('Group match started!');
     setSelectedFixture(null);
     onClearPreselectedFixture?.();
@@ -230,8 +283,27 @@ export default function AdminMatchSetupTab({
       [knockoutTeam1Id]: knockoutTeam1PlayingPlayers,
       [knockoutTeam2Id]: knockoutTeam2PlayingPlayers,
     };
+    const carryoverPayload: MatchCarryover | null =
+      isWomens && carryoverRuns > 0 && carryoverTeamId
+        ? {
+            teamId: carryoverTeamId,
+            runs: Math.round(carryoverRuns),
+            sourceMatchId: carryoverSourceMatchId,
+            seriesLeg: detectedSeriesLeg,
+          }
+        : null;
     // Use 'A' as default group for knockout matches
-    await startMatch('A', battingTeamId, bowlingTeamId, knockoutType, playingPlayers, activeTournamentId, selectedFixture?.id);
+    await startMatch(
+      'A',
+      battingTeamId,
+      bowlingTeamId,
+      knockoutType,
+      playingPlayers,
+      activeTournamentId,
+      selectedFixture?.id,
+      carryoverPayload,
+      isWomens ? (knockoutType === 'final' ? 2 : detectedSeriesLeg) : undefined
+    );
     toast.success(`${MATCH_TYPE_LABELS[knockoutType]} started!`);
     setSelectedFixture(null);
     onClearPreselectedFixture?.();
@@ -239,6 +311,52 @@ export default function AdminMatchSetupTab({
   };
 
   const hasActiveMatch = !!matchState.currentMatch;
+
+  const renderWomensCarryoverBox = (t1: NonNullable<typeof team1>, t2: NonNullable<typeof team2>) => {
+    if (!isWomens) return null;
+    return (
+      <div className="space-y-3 p-4 rounded-lg border border-pink-500/40 bg-pink-500/5">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-bold text-foreground">
+            Women&apos;s Series Carryover
+          </p>
+          <Badge variant="outline" className="text-[10px] font-bold">
+            {detectedSeriesLeg === 2 ? 'Leg 2 / Decider' : 'Leg 1'}
+          </Badge>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {carryoverSourceMatchId
+            ? 'Auto-detected from Match 1 run difference. You can override the team or set runs to 0 before starting.'
+            : 'No completed Match 1 found yet (default 0 runs). You can set manual carryover runs if needed.'}
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Label className="text-xs">Team Starting With Lead</Label>
+            <Select value={carryoverTeamId || t1.id} onValueChange={setCarryoverTeamId}>
+              <SelectTrigger className="h-9 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={t1.id}>{t1.name}</SelectItem>
+                <SelectItem value={t2.id}>{t2.name}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs">Starting Carryover Runs</Label>
+            <Input
+              type="number"
+              min={0}
+              max={200}
+              value={carryoverRuns}
+              onChange={(e) => setCarryoverRuns(Math.max(0, Number(e.target.value) || 0))}
+              className="h-9 text-xs"
+            />
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const renderPlayerSelection = (team: typeof team1, selectedPlayers: string[], teamSide: 'team1' | 'team2', isKnockout: boolean) => {
     if (!team) return null;
@@ -537,6 +655,9 @@ export default function AdminMatchSetupTab({
                 </div>
               )}
 
+              {/* Women's Series Carryover */}
+              {team1 && team2 && renderWomensCarryoverBox(team1, team2)}
+
               {/* Preview */}
               {team1 && team2 && (
                 <div className="py-4 border-t">
@@ -705,6 +826,9 @@ export default function AdminMatchSetupTab({
                   )}
                 </div>
               )}
+
+              {/* Women's Series Carryover */}
+              {knockoutTeam1 && knockoutTeam2 && renderWomensCarryoverBox(knockoutTeam1, knockoutTeam2)}
 
               {/* Preview */}
               {knockoutTeam1 && knockoutTeam2 && (

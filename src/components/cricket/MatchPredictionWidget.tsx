@@ -89,7 +89,8 @@ function computeWinProbabilities(match: Match, team1: Team, team2: Team): { team
     const maxWkts = getMaxWicketsForPlayingCount(match.playingPlayers?.[batTeamId]?.length);
     const wktsLeft = Math.max(0, maxWkts - inn1.wickets);
     const parTotal = MATCH_CONSTANTS.MAX_OVERS * 8; // 64 runs par in 8 overs
-    const crrPerBall = ballsBowled > 0 ? inn1.runs / ballsBowled : 8 / 6;
+    const inn1Scored = Math.max(0, inn1.runs - (inn1.carryoverRuns || 0));
+    const crrPerBall = ballsBowled > 0 ? inn1Scored / ballsBowled : 8 / 6;
     const wktFactor = 0.65 + 0.35 * (wktsLeft / Math.max(1, maxWkts));
     const projectedScore = inn1.runs + crrPerBall * ballsLeft * wktFactor;
     const battingPct = Math.round(clamp(50 + (projectedScore - parTotal) * 1.15 - inn1.wickets * 2, 10, 90));

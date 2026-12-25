@@ -4,6 +4,7 @@ import {
   DEFAULT_WOMENS_TEAMS,
   Innings,
   Match,
+  MatchCarryover,
   Player,
   Team,
 } from '@/lib/cricketTypes';
@@ -340,11 +341,66 @@ export function computeBowlerMaidens(innings: Innings): Record<string, number> {
   return maidens;
 }
 
+export function getScoredRuns(innings: Innings): number {
+  return Math.max(0, innings.runs - (innings.carryoverRuns || 0));
+}
+
+export function detectWomensSeriesCarryover(
+  matchHistory: Match[],
+  teamAId: string,
+  teamBId: string,
+  tournamentId?: string
+): { seriesLeg: 1 | 2; sourceMatch: Match | null; suggestedCarryover: MatchCarryover | null } {
+  if (tournamentId !== 'kapl-3-womens' || !teamAId || !teamBId || teamAId === teamBId) {
+    return { seriesLeg: 1, sourceMatch: null, suggestedCarryover: null };
+  }
+
+  const completedBetween = (matchHistory || []).filter(
+    (m) =>
+      m.status === 'completed' &&
+      (m.tournamentId || 'kapl-3-mens') === 'kapl-3-womens' &&
+      ((m.team1Id === teamAId && m.team2Id === teamBId) ||
+        (m.team1Id === teamBId && m.team2Id === teamAId))
+  );
+
+  if (completedBetween.length === 0) {
+    return { seriesLeg: 1, sourceMatch: null, suggestedCarryover: null };
+  }
+
+  const leg1 = completedBetween[completedBetween.length - 1];
+  const inn1 = leg1.innings1;
+  const inn2 = leg1.innings2;
+  if (!inn1 || !inn2) {
+    return { seriesLeg: 2, sourceMatch: leg1, suggestedCarryover: null };
+  }
+
+  const diff = Math.abs(inn1.runs - inn2.runs);
+  if (diff === 0) {
+    return {
+      seriesLeg: 2,
+      sourceMatch: leg1,
+      suggestedCarryover: { teamId: teamAId, runs: 0, sourceMatchId: leg1.id, seriesLeg: 2 },
+    };
+  }
+
+  const leadingTeamId = inn1.runs > inn2.runs ? inn1.battingTeamId : inn2.battingTeamId;
+  return {
+    seriesLeg: 2,
+    sourceMatch: leg1,
+    suggestedCarryover: {
+      teamId: leadingTeamId,
+      runs: diff,
+      sourceMatchId: leg1.id,
+      seriesLeg: 2,
+    },
+  };
+}
+
 export function computeOverSummaries(
   innings: Innings,
   bowlingTeam: Team
 ): OverSummaryRow[] {
-  let scoreAfter = 0;
+  let scoreAfter = innings.carryoverRuns || 0;
   let wicketsAfter = 0;
 
   return (innings.overs || []).map((over) => {
@@ -423,20 +479,23 @@ export function computeMatchChartsData(
   );
   const totalOvers = Math.min(Math.max(maxOverInData, 1), Math.max(MATCH_CONSTANTS.MAX_OVERS, maxOverInData));
 
+  const inn1Carry = inn1?.carryoverRuns || 0;
+  const inn2Carry = inn2?.carryoverRuns || 0;
+
   const manhattan: ManhattanPoint[] = [];
   const worm: WormPoint[] = [
     {
       overLabel: '0',
       over: 0,
-      inn1Total: inn1 ? 0 : null,
-      inn2Total: inn2 ? 0 : null,
+      inn1Total: inn1 ? inn1Carry : null,
+      inn2Total: inn2 ? inn2Carry : null,
       inn1Wicket: false,
       inn2Wicket: false,
     },
   ];
 
-  let inn1Cum = 0;
-  let inn2Cum = 0;
+  let inn1Cum = inn1Carry;
+  let inn2Cum = inn2Carry;
 
   for (let ov = 1; ov <= totalOvers; ov += 1) {
     const o1 = inn1?.overs?.find((o) => o.number === ov);
@@ -498,12 +557,30 @@ export function computeResultText(
   const inn1 = match.innings1;
   const inn2 = match.innings2;
 
+  const isWomens = match.tournamentId === 'kapl-3-womens';
+  const isWomensLeg2 = isWomens && (match.seriesLeg === 2 || match.matchType === 'final' || Boolean(match.carryover));
+  const isWomensLeg1 = isWomens && !isWomensLeg2;
+
   if (match.status === 'completed') {
     const winner = match.winner === team1.id ? team1 : match.winner === team2.id ? team2 : null;
-    if (!winner) return 'Match Tied';
+    if (!winner) {
+      return isWomensLeg1 ? 'Match 1 Tied (0 carryover into Match 2)' : 'Match Tied';
+    }
 
     if (match.superOver?.completed) {
-      return `${winner.name} won via Super Over`;
+      return isWomensLeg2
+        ? `${winner.name} won Women's Series via Super Over`
+        : `${winner.name} won via Super Over`;
+    }
+
+    if (isWomensLeg1 && inn1 && inn2) {
+      const lead = Math.abs(inn1.runs - inn2.runs);
+      if (lead === 0) return 'Match 1 Tied (0 carryover into Match 2)';
+      return `${winner.name} leads by ${lead} run${lead === 1 ? '' : 's'} (carries into Match 2)`;
+    }
+
+    if (isWomensLeg2) {
+      return `${winner.name} won Match 2 & Women's Series`;
     }
 
     if (inn1 && inn2) {
@@ -542,8 +619,10 @@ export function computeResultText(
   if (inn1) {
     const { battingTeam } = resolveInningsTeams(inn1, team1, team2);
     const totalBalls = inn1.currentOver * 6 + inn1.currentBall;
-    const crr = totalBalls > 0 ? ((inn1.runs / totalBalls) * 6).toFixed(2) : '0.00';
-    return `${getShortTeamLabel(battingTeam)} batting • CRR ${crr}`;
+    const scoredRuns = getScoredRuns(inn1);
+    const crr = totalBalls > 0 ? ((scoredRuns / totalBalls) * 6).toFixed(2) : '0.00';
+    const carryNote = inn1.carryoverRuns ? ` (incl. +${inn1.carryoverRuns} lead)` : '';
+    return `${getShortTeamLabel(battingTeam)} batting${carryNote} • CRR ${crr}`;
   }
 
   return 'Match in progress';

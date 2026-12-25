@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { cloudflare } from '@/integrations/cloudflare/client';
-import { Team, Match, MatchState, TeamStats, DEFAULT_TEAMS, DEFAULT_WOMENS_TEAMS, Ball, Over, Player, Innings, MatchType, SuperOver, DismissalType, WicketDetails, PlayerOfTheMatchData } from '@/lib/cricketTypes';
+import { Team, Match, MatchState, MatchCarryover, TeamStats, DEFAULT_TEAMS, DEFAULT_WOMENS_TEAMS, Ball, Over, Player, Innings, MatchType, SuperOver, DismissalType, WicketDetails, PlayerOfTheMatchData } from '@/lib/cricketTypes';
 import { getStoredFixtures, saveStoredFixtures } from '@/lib/fixturesData';
 import { MATCH_CONSTANTS, getMaxWicketsForPlayingCount } from '@/lib/matchConstants';
 import { exportMatchToExcel } from '@/lib/exportMatchToExcel';
@@ -48,6 +48,8 @@ const mapMatchHistoryRow = (h: Record<string, any>): Match => ({
   playingPlayers: h.innings1?.meta?.playingPlayers || undefined,
   superOver: h.innings1?.meta?.superOver || undefined,
   isTied: h.innings1?.meta?.isTied || false,
+  carryover: h.innings1?.meta?.carryover || undefined,
+  seriesLeg: h.innings1?.meta?.seriesLeg || undefined,
   createdAt: h.created_at || undefined,
   completedAt: h.innings1?.meta?.completedAt || h.created_at || undefined,
   playerOfTheMatchId: h.player_of_the_match_id || h.innings2?.potm?.id || h.innings1?.potm?.id || undefined,
@@ -136,29 +138,34 @@ const teamToDb = (team: Team) => ({
   owner_user_id: team.ownerUserId || null,
 });
 
-// Helper to create a new innings
-const createInnings = (battingTeamId: string, bowlingTeamId: string): Innings => ({
-  battingTeamId,
-  bowlingTeamId,
-  runs: 0,
-  wickets: 0,
-  overs: [{ number: 1, balls: [] }],
-  currentOver: 0,
-  currentBall: 0,
-  currentBatsmanId: undefined,
-  currentBowlerId: undefined,
-  nonStrikerBatsmanId: undefined,
-  batterStats: {},
-  bowlerStats: {},
-  battingOrder: [],
-  isFreeHit: false,
-});
+// Helper to create a new innings (supports optional carryoverRuns for Women's 2-match series)
+const createInnings = (battingTeamId: string, bowlingTeamId: string, carryoverRuns = 0): Innings => {
+  const safeCarry = carryoverRuns > 0 ? Math.round(carryoverRuns) : 0;
+  return {
+    battingTeamId,
+    bowlingTeamId,
+    runs: safeCarry,
+    wickets: 0,
+    overs: [{ number: 1, balls: [] }],
+    currentOver: 0,
+    currentBall: 0,
+    currentBatsmanId: undefined,
+    currentBowlerId: undefined,
+    nonStrikerBatsmanId: undefined,
+    batterStats: {},
+    bowlerStats: {},
+    battingOrder: [],
+    isFreeHit: false,
+    ...(safeCarry > 0 ? { carryoverRuns: safeCarry } : {}),
+  };
+};
 
 // Helper to recalculate all stats of an innings deterministically from its overs and balls
 const recalculateInnings = (rawInnings: Innings): Innings => {
+  const carryoverRuns = rawInnings.carryoverRuns || 0;
   const innings: Innings = {
     ...rawInnings,
-    runs: 0,
+    runs: carryoverRuns,
     wickets: 0,
     batterStats: {},
     bowlerStats: {},
@@ -172,7 +179,7 @@ const recalculateInnings = (rawInnings: Innings): Innings => {
     innings.bowlerStats[id] = { overs: 0, balls: 0, runs: 0, wickets: 0, wides: 0, noBalls: 0 };
   });
 
-  let totalRuns = 0;
+  let totalRuns = carryoverRuns;
   let totalWickets = 0;
   let isFreeHit = false;
 
@@ -1427,10 +1434,19 @@ export function useCricketStore(targetTournamentId?: string) {
     matchType: MatchType = 'group',
     selectedPlayingPlayers?: Record<string, string[]>,
     tournamentId?: string,
-    fixtureId?: string
+    fixtureId?: string,
+    carryover?: MatchCarryover | null,
+    seriesLeg?: 1 | 2
   ) => {
     const t1 = (teams || []).find(t => t.id === team1Id) || DEFAULT_TEAMS.find(t => t.id === team1Id) || DEFAULT_WOMENS_TEAMS.find(t => t.id === team1Id);
     const resolvedTournamentId = tournamentId || t1?.tournamentId || 'kapl-3-mens';
+
+    // Carryover only applies to Women's tournament
+    const validCarryover =
+      resolvedTournamentId === 'kapl-3-womens' && carryover && carryover.runs > 0
+        ? { ...carryover, runs: Math.round(carryover.runs) }
+        : undefined;
+    const inn1Carry = validCarryover?.teamId === team1Id ? validCarryover.runs : 0;
 
     const newMatch: Match = {
       id: Date.now().toString(),
@@ -1439,12 +1455,14 @@ export function useCricketStore(targetTournamentId?: string) {
       group,
       team1Id,
       team2Id,
-      innings1: createInnings(team1Id, team2Id),
+      innings1: createInnings(team1Id, team2Id, inn1Carry),
       innings2: null,
       currentInnings: 1,
       status: 'live',
       winner: null,
       matchType,
+      ...(validCarryover ? { carryover: validCarryover } : {}),
+      ...(resolvedTournamentId === 'kapl-3-womens' && seriesLeg ? { seriesLeg } : {}),
     };
     
     if (selectedPlayingPlayers) {
@@ -1515,9 +1533,17 @@ export function useCricketStore(targetTournamentId?: string) {
     const match = matchState.currentMatch;
     if (!match) return null;
     if (match.currentInnings === 1) {
-      return match.innings1 || createInnings(match.team1Id, match.team2Id);
+      const inn1Carry =
+        match.tournamentId === 'kapl-3-womens' && match.carryover?.teamId === match.team1Id
+          ? match.carryover.runs
+          : 0;
+      return match.innings1 || createInnings(match.team1Id, match.team2Id, inn1Carry);
     }
-    return match.innings2 || createInnings(match.team2Id, match.team1Id);
+    const inn2Carry =
+      match.tournamentId === 'kapl-3-womens' && match.carryover?.teamId === match.team2Id
+        ? match.carryover.runs
+        : 0;
+    return match.innings2 || createInnings(match.team2Id, match.team1Id, inn2Carry);
   }, [matchState.currentMatch]);
 
   const addBall = useCallback(async (
@@ -2187,7 +2213,11 @@ export function useCricketStore(targetTournamentId?: string) {
     const match = { ...matchState.currentMatch };
     
     if (match.currentInnings === 1 && match.innings1) {
-      match.innings2 = createInnings(match.team2Id, match.team1Id);
+      const inn2Carry =
+        match.tournamentId === 'kapl-3-womens' && match.carryover?.teamId === match.team2Id
+          ? match.carryover.runs
+          : 0;
+      match.innings2 = createInnings(match.team2Id, match.team1Id, inn2Carry);
       match.currentInnings = 2;
     }
     
@@ -2360,6 +2390,8 @@ export function useCricketStore(targetTournamentId?: string) {
       playingPlayers: resolvedPlayingPlayers,
       superOver: match.superOver || null,
       isTied: Boolean(match.isTied),
+      carryover: match.carryover || null,
+      seriesLeg: match.seriesLeg || null,
       completedAt,
     };
 

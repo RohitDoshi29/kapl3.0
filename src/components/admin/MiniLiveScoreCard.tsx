@@ -76,7 +76,8 @@ export function MiniLiveScoreCard({
 
   const ballsBowled = currentInnings.currentOver * 6 + currentInnings.currentBall;
   const oversDecimal = ballsBowled / 6;
-  const crr = oversDecimal > 0 ? (currentInnings.runs / oversDecimal).toFixed(2) : '0.00';
+  const scoredRuns = Math.max(0, currentInnings.runs - (currentInnings.carryoverRuns || 0));
+  const crr = oversDecimal > 0 ? (scoredRuns / oversDecimal).toFixed(2) : '0.00';
   const ballsRemaining = Math.max(0, MATCH_CONSTANTS.MAX_OVERS * 6 - ballsBowled);
 
   const oversList = currentInnings.overs || [];
@@ -181,6 +182,11 @@ export function MiniLiveScoreCard({
                 )}
                 <span className="shrink-0 font-semibold">{maxWickets} wkts max</span>
               </div>
+              {(currentInnings.carryoverRuns || 0) > 0 && (
+                <div className="text-[11px] font-bold text-primary">
+                  Incl. +{currentInnings.carryoverRuns} carryover lead
+                </div>
+              )}
 
               {/* Current Over Ball-by-Ball */}
               <div className="rounded-xl bg-muted/50 border border-border/70 p-2 space-y-1.5">

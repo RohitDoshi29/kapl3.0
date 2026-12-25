@@ -13,6 +13,7 @@ import {
   computeResultText,
   computeTopPerformers,
   formatDismissal,
+  getScoredRuns,
   getShortTeamLabel,
   resolveInningsTeams,
 } from '@/lib/matchAnalytics';
@@ -128,7 +129,10 @@ export function MatchCenterView({
     ? liveInnings.overs.reduce((acc, o) => acc + o.balls.filter((b) => !b.isWide && !b.isNoBall).length, 0) ||
       liveInnings.currentOver * 6 + liveInnings.currentBall
     : 0;
-  const crr = liveInnings && totalLiveBalls > 0 ? ((liveInnings.runs / totalLiveBalls) * 6).toFixed(2) : '0.00';
+  const crr =
+    liveInnings && totalLiveBalls > 0
+      ? ((getScoredRuns(liveInnings) / totalLiveBalls) * 6).toFixed(2)
+      : '0.00';
   const ballsRemaining = Math.max(0, MATCH_CONSTANTS.MAX_OVERS * 6 - totalLiveBalls);
   const target = match.currentInnings === 2 && inn1 ? inn1.runs + 1 : null;
   const runsNeeded = target !== null && liveInnings ? Math.max(0, target - liveInnings.runs) : null;
@@ -435,6 +439,11 @@ export function MatchCenterView({
               >
                 {inn1Teams.battingTeam.name}
               </span>
+              {inn1 && (inn1.carryoverRuns || 0) > 0 && (
+                <Badge variant="outline" className="text-[10px] font-bold text-primary border-primary/40 px-1.5 py-0 shrink-0">
+                  +{inn1.carryoverRuns} lead
+                </Badge>
+              )}
             </div>
             <div className="text-right tabular-nums shrink-0">
               <span
@@ -469,6 +478,12 @@ export function MatchCenterView({
               >
                 {inn2Teams.battingTeam.name}
               </span>
+              {((inn2?.carryoverRuns || 0) > 0 ||
+                (!inn2 && match.tournamentId === 'kapl-3-womens' && match.carryover?.teamId === inn2Teams.battingTeam.id && match.carryover.runs > 0)) && (
+                <Badge variant="outline" className="text-[10px] font-bold text-primary border-primary/40 px-1.5 py-0 shrink-0">
+                  +{inn2?.carryoverRuns || match.carryover?.runs} lead
+                </Badge>
+              )}
             </div>
             <div className="text-right tabular-nums shrink-0">
               {inn2 ? (
@@ -787,6 +802,16 @@ export function MatchCenterView({
                               <span className="font-normal text-muted-foreground">
                                 (b {extras.byes}, lb {extras.legByes}, w {extras.wides}, nb {extras.noBalls})
                               </span>
+                            </span>
+                          </div>
+                        )}
+                        {(activeInnings.carryoverRuns || 0) > 0 && (
+                          <div className="px-4 py-2.5 flex items-center justify-between bg-primary/5 tabular-nums">
+                            <span className="text-primary font-semibold">
+                              Carryover Lead (Match 1)
+                            </span>
+                            <span className="text-primary font-bold">
+                              +{activeInnings.carryoverRuns}
                             </span>
                           </div>
                         )}

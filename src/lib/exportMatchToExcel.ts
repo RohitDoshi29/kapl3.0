@@ -41,6 +41,7 @@ interface InningsBreakdown {
   byes: number;
   legByes: number;
   totalExtras: number;
+  carryoverRuns: number;
   adjustment: number;
 }
 
@@ -151,9 +152,10 @@ function computeInningsBreakdown(innings: Innings): InningsBreakdown {
   }
 
   const totalExtras = wides + noBalls + byes + legByes;
-  const adjustment = innings.runs - (batterRuns + totalExtras);
+  const carryoverRuns = innings.carryoverRuns || 0;
+  const adjustment = innings.runs - (batterRuns + totalExtras + carryoverRuns);
 
-  return { batterRuns, wides, noBalls, byes, legByes, totalExtras, adjustment };
+  return { batterRuns, wides, noBalls, byes, legByes, totalExtras, carryoverRuns, adjustment };
 }
 
 function computeBowlerDetails(innings: Innings): Record<string, BowlerDetail> {
@@ -666,6 +668,17 @@ function createBattingSheet(
     '',
     '',
   ]);
+  if (breakdown.carryoverRuns > 0) {
+    data.push([
+      'Carryover Lead (Match 1)',
+      "Women's 2-match series starting lead",
+      breakdown.carryoverRuns,
+      '',
+      '',
+      '',
+      '',
+    ]);
+  }
   if (breakdown.adjustment !== 0) {
     data.push(['Score Adjustment / Other', '', breakdown.adjustment, '', '', '', '']);
   }
