@@ -20,6 +20,7 @@ import { PRESET_COLORS, Team, Player, PLAYER_COUNT_OPTIONS } from '@/lib/cricket
 import { cn } from '@/lib/utils';
 import { useTournament } from '@/contexts/TournamentContext';
 import { cloudflare } from '@/integrations/cloudflare/client';
+import { GroupAllocationCard } from './GroupAllocationCard';
 
 function PlayerCard({ 
   player, 
@@ -431,6 +432,29 @@ function TeamCard({
           </div>
         </div>
 
+        {/* Group Allocation Selector */}
+        <div>
+          <label className="text-sm font-medium mb-2 block">Standings Group</label>
+          <Select
+            value={team.group}
+            onValueChange={(value) => {
+              const targetGroup = value as 'A' | 'B';
+              if (targetGroup === team.group) return;
+              Promise.resolve(onUpdate({ group: targetGroup }))
+                .then(() => toast.success(`Moved ${team.name} to Group ${targetGroup}`))
+                .catch(() => {});
+            }}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="A">Group A</SelectItem>
+              <SelectItem value="B">Group B</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
         {/* Color Section */}
         <div>
           <label className="text-sm font-medium mb-2 block">Primary Color</label>
@@ -639,6 +663,9 @@ export default function AdminTeamsTab() {
   const { teams, updateTeam, removePlayerFromTeam, getTeamsByGroup } = useCricketStore();
   const { activeTournamentId, currentTournament } = useTournament();
 
+  const tournamentTeams = (teams || []).filter(
+    (t) => (t.tournamentId || 'kapl-3-mens') === activeTournamentId
+  );
   const groupATeams = getTeamsByGroup('A', activeTournamentId);
   const groupBTeams = getTeamsByGroup('B', activeTournamentId);
 
@@ -650,6 +677,13 @@ export default function AdminTeamsTab() {
           <p className="text-sm text-muted-foreground">{currentTournament?.name || "Tournament"} Rosters & Settings</p>
         </div>
       </div>
+
+      {/* Group A / B Allocation Board */}
+      <GroupAllocationCard
+        teams={tournamentTeams}
+        tournamentName={currentTournament?.name}
+        onMoveTeam={(teamId, newGroup) => updateTeam(teamId, { group: newGroup })}
+      />
 
       <Tabs defaultValue="A" className="space-y-6">
         <TabsList className="grid w-full grid-cols-2 max-w-xs">

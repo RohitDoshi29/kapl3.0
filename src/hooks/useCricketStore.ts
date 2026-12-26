@@ -1246,8 +1246,20 @@ export function useCricketStore(targetTournamentId?: string) {
       }));
     }
 
-    // Optimistic update
-    setTeams(prev => (prev || []).map(t => t.id === teamId ? updatedTeam : t));
+    // Optimistic update + localStorage & event sync
+    const nextTeams = (teams || []).map(t => t.id === teamId ? updatedTeam : t);
+    setTeams(nextTeams);
+    try {
+      localStorage.setItem('kapl_teams', JSON.stringify(nextTeams));
+    } catch {}
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('kapl-teams-updated', { detail: nextTeams }));
+    }
+    if (tabSyncChannel) {
+      try {
+        tabSyncChannel.postMessage({ type: 'team_updated', teamId, teams: nextTeams });
+      } catch {}
+    }
 
     // Save to database
     const { error } = await cloudflare
@@ -1258,7 +1270,12 @@ export function useCricketStore(targetTournamentId?: string) {
     if (error) {
       console.error('Error updating team:', error);
       // Revert on error
-      setTeams(prev => (prev || []).map(t => t.id === teamId ? team : t));
+      setTeams(teams);
+      try {
+        localStorage.setItem('kapl_teams', JSON.stringify(teams));
+      } catch {}
+      toast.error('Failed to save team change to cloud');
+      throw error;
     }
   }, [teams]);
 

@@ -12,6 +12,7 @@ import { Trophy, Medal, Award, Sparkles } from 'lucide-react';
 import { TournamentCeremonyModal } from '@/components/cricket/TournamentCeremonyModal';
 import { TournamentBracket } from '@/components/cricket/TournamentBracket';
 import { useTournamentHonors } from '@/hooks/useTournamentHonors';
+import { GroupAllocationCard } from './GroupAllocationCard';
 
 interface TournamentState {
   id: string;
@@ -25,8 +26,8 @@ interface TournamentState {
 }
 
 export function AdminTournamentTab() {
-  const { teams } = useCricketStore();
   const { activeTournamentId, currentTournament } = useTournament();
+  const { teams, updateTeam } = useCricketStore(activeTournamentId);
   const [tournamentState, setTournamentState] = useState<TournamentState | null>(null);
   const [loading, setLoading] = useState(true);
   const [ceremonyOpen, setCeremonyOpen] = useState(false);
@@ -153,6 +154,13 @@ export function AdminTournamentTab() {
           />
         </CardContent>
       </Card>
+
+      {/* Group Standings Allocation */}
+      <GroupAllocationCard
+        teams={tournamentTeams}
+        tournamentName={currentTournament?.name}
+        onMoveTeam={(teamId, newGroup) => updateTeam(teamId, { group: newGroup })}
+      />
 
       {/* Group Qualifiers */}
       <div className="grid md:grid-cols-2 gap-4">
