@@ -199,18 +199,18 @@ export function PlayerOfTheMatchModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl max-h-[92vh] overflow-y-auto bg-slate-950/95 backdrop-blur-xl border border-amber-500/40 text-slate-100 shadow-2xl p-4 md:p-6 rounded-2xl">
+      <DialogContent className="w-[96vw] max-w-5xl min-h-[80vh] max-h-[96vh] overflow-y-auto bg-slate-950/95 backdrop-blur-xl border-2 border-amber-500/45 text-slate-100 shadow-2xl p-5 sm:p-7 md:p-9 rounded-3xl">
         {/* Header */}
-        <DialogHeader className="space-y-2 text-center pb-2 border-b border-white/10">
-          <div className="flex items-center justify-center gap-2">
-            <span className="p-2 rounded-full bg-amber-500/20 text-amber-400 ring-2 ring-amber-500/30">
-              <Trophy className="w-6 h-6 animate-pulse" />
+        <DialogHeader className="space-y-3 text-center pb-4 border-b border-white/10">
+          <div className="flex items-center justify-center gap-3">
+            <span className="p-3 rounded-full bg-amber-500/20 text-amber-400 ring-2 ring-amber-500/35">
+              <Trophy className="w-7 h-7 sm:w-8 sm:h-8 animate-pulse" />
             </span>
-            <DialogTitle className="text-xl md:text-2xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 uppercase">
+            <DialogTitle className="text-2xl sm:text-3xl md:text-4xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 uppercase">
               Player of the Match
             </DialogTitle>
           </div>
-          <DialogDescription className="text-xs text-slate-400">
+          <DialogDescription className="text-sm sm:text-base text-slate-300">
             {isPostMatchReview
               ? 'Update or assign official match honors and presentation awards'
               : 'Select the official Player of the Match and finalize tournament records'}
@@ -218,56 +218,56 @@ export function PlayerOfTheMatchModal({
 
           {/* Match Score Summary */}
           {match && team1 && team2 && (
-            <div className="mt-2 p-2.5 rounded-xl bg-slate-900/80 border border-white/5 flex items-center justify-between text-xs">
-              <div className="flex items-center gap-2">
-                <TeamBadge team={team1} size="sm" showName={false} />
-                <span className="font-semibold text-slate-200">{team1.name}</span>
-                <span className="font-mono text-slate-400">
+            <div className="mt-3 p-3.5 sm:p-4 rounded-2xl bg-slate-900/85 border border-white/10 flex flex-wrap items-center justify-between gap-3 text-sm sm:text-lg">
+              <div className="flex items-center gap-2.5 sm:gap-3">
+                <TeamBadge team={team1} size="md" showName={false} />
+                <span className="font-bold text-slate-100">{team1.name}</span>
+                <span className="font-mono font-bold text-amber-300 tabular-nums">
                   {match.innings1?.runs ?? 0}/{match.innings1?.wickets ?? 0}
                 </span>
               </div>
-              <Badge variant="outline" className="text-[10px] uppercase font-bold border-amber-500/30 text-amber-300">
+              <Badge variant="outline" className="text-xs uppercase font-black px-3 py-1 border-amber-500/40 text-amber-300">
                 vs
               </Badge>
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-slate-400">
+              <div className="flex items-center gap-2.5 sm:gap-3">
+                <span className="font-mono font-bold text-amber-300 tabular-nums">
                   {match.innings2?.runs ?? 0}/{match.innings2?.wickets ?? 0}
                 </span>
-                <span className="font-semibold text-slate-200">{team2.name}</span>
-                <TeamBadge team={team2} size="sm" showName={false} />
+                <span className="font-bold text-slate-100">{team2.name}</span>
+                <TeamBadge team={team2} size="md" showName={false} />
               </div>
             </div>
           )}
 
           {winnerTeam && (
-            <div className="pt-1 flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-400">
-              <Sparkles className="w-3.5 h-3.5" />
+            <div className="pt-1 flex items-center justify-center gap-2 text-sm sm:text-base font-extrabold text-emerald-400">
+              <Sparkles className="w-4 h-4" />
               <span>{winnerTeam.name} Won</span>
             </div>
           )}
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
+        <div className="space-y-5 py-3">
           {/* Spotlight Hero Card for Current Selection */}
           {selectedPlayer && selectedTeam && (
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-amber-500/15 via-slate-900/90 to-slate-950 border-2 border-amber-500/50 p-4 shadow-lg shadow-amber-500/10">
-              <div className="absolute top-2 right-2 flex items-center gap-1.5">
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-amber-500/15 via-slate-900/90 to-slate-950 border-2 border-amber-500/50 p-5 sm:p-7 shadow-lg shadow-amber-500/10">
+              <div className="absolute top-3 right-3 flex items-center gap-2">
                 {selectedCandidate?.player.id === recommendedCandidate?.player.id && (
-                  <Badge className="bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black text-[10px] uppercase tracking-wider px-2 py-0.5 shadow">
+                  <Badge className="bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black text-xs uppercase tracking-wider px-2.5 py-1 shadow">
                     ⭐ AI Top Pick
                   </Badge>
                 )}
                 {selectedCandidate?.impactPoints !== undefined && (
-                  <Badge variant="outline" className="border-amber-400/40 text-amber-300 font-bold text-[10px]">
+                  <Badge variant="outline" className="border-amber-400/40 text-amber-300 font-bold text-xs px-2.5 py-1">
                     🔥 {selectedCandidate.impactPoints} pts
                   </Badge>
                 )}
               </div>
 
-              <div className="flex items-center gap-3.5">
-                <div className="relative">
-                  <div className="w-14 h-14 md:w-16 md:h-16 rounded-full bg-gradient-to-tr from-amber-500 to-yellow-300 p-0.5 shadow-md">
-                    <div className="w-full h-full rounded-full bg-slate-900 flex items-center justify-center text-amber-300 font-black text-xl overflow-hidden">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
+                <div className="relative shrink-0">
+                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-tr from-amber-500 to-yellow-300 p-1 shadow-md">
+                    <div className="w-full h-full rounded-full bg-slate-900 flex items-center justify-center text-amber-300 font-black text-3xl overflow-hidden">
                       {(selectedPlayer.photo || (selectedPlayer as any).photoUrl) ? (
                         <img src={selectedPlayer.photo || (selectedPlayer as any).photoUrl} alt={selectedPlayer.name} className="w-full h-full object-cover" />
                       ) : (
@@ -275,26 +275,26 @@ export function PlayerOfTheMatchModal({
                       )}
                     </div>
                   </div>
-                  <span className="absolute -bottom-1 -right-1 p-1 rounded-full bg-amber-500 text-slate-950">
-                    <Trophy className="w-3 h-3" />
+                  <span className="absolute -bottom-1 -right-1 p-1.5 rounded-full bg-amber-500 text-slate-950">
+                    <Trophy className="w-4 h-4" />
                   </span>
                 </div>
 
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-base md:text-lg font-black text-white tracking-wide">
+                    <h3 className="text-xl sm:text-3xl font-black text-white tracking-wide">
                       {selectedPlayer.name}
                     </h3>
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-slate-300">
+                  <div className="flex items-center gap-2.5 text-sm text-slate-300">
                     <TeamBadge team={selectedTeam} size="sm" />
                     {selectedPlayer.role && (
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+                      <span className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
                         • {selectedPlayer.role}
                       </span>
                     )}
                   </div>
-                  <p className="text-xs font-semibold text-amber-300">
+                  <p className="text-sm sm:text-base font-bold text-amber-300">
                     {selectedCandidate?.summary || 'Squad Member'}
                   </p>
                 </div>
@@ -304,13 +304,13 @@ export function PlayerOfTheMatchModal({
 
           {/* Quick Picks / Top Contenders */}
           {candidates.length > 0 && (
-            <div className="space-y-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+            <div className="space-y-2.5">
+              <label className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center justify-between">
                 <span>Top Match Performers ({candidates.length})</span>
-                <span className="text-[10px] text-amber-400 font-normal">Click card to select</span>
+                <span className="text-xs text-amber-400 font-normal">Click card to select</span>
               </label>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {candidates.slice(0, 4).map((c) => {
                   const isSelected = c.player.id === selectedPlayerId;
                   return (
@@ -318,36 +318,36 @@ export function PlayerOfTheMatchModal({
                       key={c.player.id}
                       type="button"
                       onClick={() => handleSelectCandidate(c)}
-                      className={`text-left p-2.5 rounded-xl border transition-all duration-200 flex items-center justify-between ${
+                      className={`text-left p-4 rounded-xl border transition-all duration-200 flex items-center justify-between ${
                         isSelected
                           ? 'bg-amber-500/20 border-amber-400 text-white shadow-md shadow-amber-500/10'
                           : 'bg-slate-900/60 border-white/10 hover:border-white/20 hover:bg-slate-900 text-slate-300'
                       }`}
                     >
-                      <div className="space-y-0.5 truncate pr-2">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-bold text-xs text-slate-100 truncate">
+                      <div className="space-y-1 truncate pr-3">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-sm sm:text-base text-slate-100 truncate">
                             {c.player.name}
                           </span>
                           {c.isWinningTeam && (
-                            <span className="text-[9px] text-emerald-400 font-bold">✓ Win</span>
+                            <span className="text-[11px] text-emerald-400 font-bold">✓ Win</span>
                           )}
                         </div>
-                        <p className="text-[11px] text-amber-300/90 font-medium truncate">
+                        <p className="text-xs sm:text-sm text-amber-300/90 font-medium truncate">
                           {c.summary}
                         </p>
                       </div>
 
-                      <div className="flex flex-col items-end gap-1 flex-shrink-0">
+                      <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
                         <Badge
                           variant={isSelected ? 'default' : 'secondary'}
-                          className={`text-[9px] px-1.5 py-0 font-bold ${
+                          className={`text-xs px-2 py-0.5 font-bold ${
                             isSelected ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300'
                           }`}
                         >
                           {c.impactPoints} pt
                         </Badge>
-                        {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-amber-400" />}
+                        {isSelected && <CheckCircle2 className="w-4 h-4 text-amber-400" />}
                       </div>
                     </button>
                   );
@@ -357,24 +357,24 @@ export function PlayerOfTheMatchModal({
           )}
 
           {/* Squad Browser / Manual Select */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
+          <div className="space-y-2">
+            <label className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-300">
               Or Choose from All Players
             </label>
             <Select value={selectedPlayerId} onValueChange={handleSelectSquadMember}>
-              <SelectTrigger className="w-full bg-slate-900 border-white/10 text-slate-200 rounded-xl h-10">
+              <SelectTrigger className="w-full bg-slate-900 border-white/10 text-slate-100 rounded-xl h-12 text-sm sm:text-base">
                 <SelectValue placeholder="Select player from squads" />
               </SelectTrigger>
-              <SelectContent className="max-h-60 bg-slate-900 border-slate-700 text-slate-100">
+              <SelectContent className="max-h-72 bg-slate-900 border-slate-700 text-slate-100">
                 {team1 && (
                   <>
-                    <div className="px-2 py-1.5 text-[11px] font-black uppercase text-amber-400">
+                    <div className="px-2.5 py-2 text-xs font-black uppercase text-amber-400">
                       {team1.name}
                     </div>
                     {(team1.players || []).map(p => {
                       const cand = candidates.find(c => c.player.id === p.id);
                       return (
-                        <SelectItem key={p.id} value={p.id} className="text-xs">
+                        <SelectItem key={p.id} value={p.id} className="text-sm py-2">
                           {p.name} {cand ? `(${cand.summary})` : ''}
                         </SelectItem>
                       );
@@ -383,13 +383,13 @@ export function PlayerOfTheMatchModal({
                 )}
                 {team2 && (
                   <>
-                    <div className="px-2 py-1.5 text-[11px] font-black uppercase text-amber-400 border-t border-slate-700 mt-1">
+                    <div className="px-2.5 py-2 text-xs font-black uppercase text-amber-400 border-t border-slate-700 mt-1">
                       {team2.name}
                     </div>
                     {(team2.players || []).map(p => {
                       const cand = candidates.find(c => c.player.id === p.id);
                       return (
-                        <SelectItem key={p.id} value={p.id} className="text-xs">
+                        <SelectItem key={p.id} value={p.id} className="text-sm py-2">
                           {p.name} {cand ? `(${cand.summary})` : ''}
                         </SelectItem>
                       );
@@ -401,16 +401,16 @@ export function PlayerOfTheMatchModal({
           </div>
 
           {/* Award Citation / Reason */}
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <label className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-300">
                 Award Citation & Match Note
               </label>
               {selectedCandidate && (
                 <button
                   type="button"
                   onClick={() => setReason(selectedCandidate.suggestedReason)}
-                  className="text-[10px] text-amber-400 hover:underline font-semibold"
+                  className="text-xs text-amber-400 hover:underline font-semibold"
                 >
                   Reset to Auto-Note
                 </button>
@@ -420,7 +420,7 @@ export function PlayerOfTheMatchModal({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="e.g. Sensational match-winning innings under pressure..."
-              className="bg-slate-900 border-white/10 text-xs text-slate-200 rounded-xl resize-none h-18"
+              className="bg-slate-900 border-white/10 text-sm sm:text-base text-slate-100 rounded-xl resize-none min-h-[88px] p-3.5"
             />
           </div>
 
@@ -429,36 +429,36 @@ export function PlayerOfTheMatchModal({
             <button
               type="button"
               onClick={() => setShowAdditionalAwards(!showAdditionalAwards)}
-              className="w-full p-2.5 flex items-center justify-between text-xs font-bold text-slate-300 hover:text-white"
+              className="w-full p-3.5 flex items-center justify-between text-sm font-bold text-slate-200 hover:text-white"
             >
               <div className="flex items-center gap-2">
                 <Medal className="w-4 h-4 text-amber-400" />
                 <span>Additional Match Honors (Batter, Bowler, Max Sixes)</span>
               </div>
               {showAdditionalAwards ? (
-                <ChevronUp className="w-4 h-4 text-slate-400" />
+                <ChevronUp className="w-5 h-5 text-slate-400" />
               ) : (
-                <ChevronDown className="w-4 h-4 text-slate-400" />
+                <ChevronDown className="w-5 h-5 text-slate-400" />
               )}
             </button>
 
             {showAdditionalAwards && (
-              <div className="p-3 pt-0 space-y-3 border-t border-white/5">
+              <div className="p-4 pt-2 space-y-3.5 border-t border-white/5">
                 {/* Best Batter */}
-                <div className="space-y-1">
-                  <label className="text-[11px] font-semibold text-slate-400 flex items-center gap-1.5">
+                <div className="space-y-1.5">
+                  <label className="text-xs sm:text-sm font-semibold text-slate-300 flex flex-wrap items-center gap-1.5">
                     <span>🏏 Best Batter of the Match</span>
                     {bestBatter && (
-                      <span className="text-amber-400 text-[10px]">
+                      <span className="text-amber-400 text-xs">
                         (Auto: {bestBatter.player.name} - {bestBatter.battingSummary})
                       </span>
                     )}
                   </label>
                   <Select value={bestBatterId} onValueChange={setBestBatterId}>
-                    <SelectTrigger className="bg-slate-900 border-white/10 text-xs h-8">
+                    <SelectTrigger className="bg-slate-900 border-white/10 text-sm h-11">
                       <SelectValue placeholder="Select Best Batter" />
                     </SelectTrigger>
-                    <SelectContent className="max-h-50 bg-slate-900 border-slate-700 text-xs">
+                    <SelectContent className="max-h-60 bg-slate-900 border-slate-700 text-sm">
                       {allSquadPlayers.map(s => (
                         <SelectItem key={s.player.id} value={s.player.id}>
                           {s.player.name} ({s.team.name})
@@ -469,20 +469,20 @@ export function PlayerOfTheMatchModal({
                 </div>
 
                 {/* Best Bowler */}
-                <div className="space-y-1">
-                  <label className="text-[11px] font-semibold text-slate-400 flex items-center gap-1.5">
+                <div className="space-y-1.5">
+                  <label className="text-xs sm:text-sm font-semibold text-slate-300 flex flex-wrap items-center gap-1.5">
                     <span>🎯 Best Bowler of the Match</span>
                     {bestBowler && (
-                      <span className="text-amber-400 text-[10px]">
+                      <span className="text-amber-400 text-xs">
                         (Auto: {bestBowler.player.name} - {bestBowler.bowlingSummary})
                       </span>
                     )}
                   </label>
                   <Select value={bestBowlerId} onValueChange={setBestBowlerId}>
-                    <SelectTrigger className="bg-slate-900 border-white/10 text-xs h-8">
+                    <SelectTrigger className="bg-slate-900 border-white/10 text-sm h-11">
                       <SelectValue placeholder="Select Best Bowler" />
                     </SelectTrigger>
-                    <SelectContent className="max-h-50 bg-slate-900 border-slate-700 text-xs">
+                    <SelectContent className="max-h-60 bg-slate-900 border-slate-700 text-sm">
                       {allSquadPlayers.map(s => (
                         <SelectItem key={s.player.id} value={s.player.id}>
                           {s.player.name} ({s.team.name})
@@ -493,20 +493,20 @@ export function PlayerOfTheMatchModal({
                 </div>
 
                 {/* Max Sixes */}
-                <div className="space-y-1">
-                  <label className="text-[11px] font-semibold text-slate-400 flex items-center gap-1.5">
+                <div className="space-y-1.5">
+                  <label className="text-xs sm:text-sm font-semibold text-slate-300 flex flex-wrap items-center gap-1.5">
                     <span>💥 Maximum Sixes Award</span>
                     {mostSixes && (
-                      <span className="text-amber-400 text-[10px]">
+                      <span className="text-amber-400 text-xs">
                         (Auto: {mostSixes.player.name} - {mostSixes.sixes} Sixes)
                       </span>
                     )}
                   </label>
                   <Select value={maxSixesId} onValueChange={setMaxSixesId}>
-                    <SelectTrigger className="bg-slate-900 border-white/10 text-xs h-8">
+                    <SelectTrigger className="bg-slate-900 border-white/10 text-sm h-11">
                       <SelectValue placeholder="Select Sixes King" />
                     </SelectTrigger>
-                    <SelectContent className="max-h-50 bg-slate-900 border-slate-700 text-xs">
+                    <SelectContent className="max-h-60 bg-slate-900 border-slate-700 text-sm">
                       {allSquadPlayers.map(s => (
                         <SelectItem key={s.player.id} value={s.player.id}>
                           {s.player.name} ({s.team.name})
@@ -521,12 +521,12 @@ export function PlayerOfTheMatchModal({
         </div>
 
         {/* Footer */}
-        <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2 pt-3 border-t border-white/10">
+        <DialogFooter className="flex flex-col-reverse sm:flex-row gap-3 pt-4 border-t border-white/10">
           <Button
             type="button"
             variant="ghost"
             onClick={() => onOpenChange(false)}
-            className="text-slate-400 hover:text-white"
+            className="text-slate-300 hover:text-white h-12 text-sm sm:text-base px-5"
           >
             Cancel
           </Button>
@@ -539,7 +539,7 @@ export function PlayerOfTheMatchModal({
                 onOpenChange(false);
                 onSkip();
               }}
-              className="border-white/10 text-slate-300 hover:bg-slate-900"
+              className="border-white/15 text-slate-200 hover:bg-slate-900 h-12 text-sm sm:text-base px-5"
             >
               Skip Award & End Match
             </Button>
@@ -548,9 +548,9 @@ export function PlayerOfTheMatchModal({
           <Button
             type="button"
             onClick={handleConfirm}
-            className="bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black shadow-lg shadow-amber-500/25 px-5"
+            className="bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black shadow-lg shadow-amber-500/25 h-12 text-sm sm:text-base px-6"
           >
-            <Trophy className="w-4 h-4 mr-2" />
+            <Trophy className="w-5 h-5 mr-2" />
             {isPostMatchReview ? 'Save Match Honors' : 'Confirm & Finalize Match 🏆'}
           </Button>
         </DialogFooter>
